@@ -15,7 +15,7 @@ never posts: it writes a draft the human reads, edits and posts.
 |---|---|---|
 | Comment on a classic issue | Drupal.org HTML: `references/classic-html.md` | Comments and replies, below |
 | Comment on a migrated issue | GitLab Markdown | Comments and replies, below |
-| New issue or issue summary | HTML (classic) or Markdown (migrated) | `references/issue-summary.md` |
+| New issue or issue summary | HTML (classic) or Markdown (migrated) | `references/issue-summary.md`, content patterns in `references/core-issue-patterns.md` |
 | MR description | GitLab Markdown | The project's MR template; `drupal-gitlab` opens the MR |
 | MR inline reply | GitLab Markdown | 1 point per reply, 1-3 sentences |
 | Anything in the Drupal core queue | Whatever core's `AGENTS.md` allows | See "Drupal core issues" below |
@@ -93,7 +93,8 @@ restating its rules. Constraints specific to issue-queue content:
 
 ## Comments and replies
 
-For any comment, MR reply or review:
+For any comment, MR reply or review (how core reviewers phrased asks, set
+status and split follow-ups: `references/core-issue-patterns.md`, section B):
 
 1. Be concise and specific. Reference the relevant code, function, or line.
 2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab.
