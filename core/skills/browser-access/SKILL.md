@@ -1,6 +1,6 @@
 ---
 name: browser-access
-description: "Pick the browser tool before driving a web page: Playwright CLI by default, in its own browser or in the agent Chrome (a separate Chrome that keeps logins and never asks for approval), Chrome DevTools MCP for performance traces, Lighthouse audits, network bodies and console stacks. Use when a task needs a browser, a logged-in site, the user's own Chrome, or a page checked in a browser."
+description: "Load before any browser tool: Playwright CLI, Chrome DevTools MCP, Claude in Chrome, Raycast browser tools, or AppleScript on Chrome. Use for anything about a browser, a web page, a tab or a login: open, list or read tabs, check a page, test a site, take a screenshot, use a logged-in site, debug a slow or broken page. Defaults to the agent Chrome (a separate Chrome that keeps logins and never asks for approval) through Playwright CLI, with Chrome DevTools MCP for traces, Lighthouse audits, network bodies and console stacks. The user's own Chrome only when they name it."
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/agent-chrome.sh *), Bash(agent-chrome *)
 ---
 
@@ -15,6 +15,8 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/agent-chrome.sh *), Bash(agent-chrome *)
 | Why a page is slow, broken or inaccessible | **Chrome DevTools MCP**, on the agent Chrome |
 | The user's own Chrome, tabs or profile, only when they ask and are there | See [setup](references/setup.md#your-own-chrome) |
 | A GIF of a flow | Claude in Chrome (`gif_creator`) |
+
+**Browser, tabs or page with no other detail means the agent Chrome.** Its tabs: `mcp__chrome-devtools__list_pages`, or `tab-list` after attaching. The user's own Chrome needs them to say so (my Chrome, my tabs, my profile). Never reach it on your own through Claude in Chrome, Raycast's browser tools or `osascript`, and never ask the user to grant the terminal control of Chrome. A tool fails: report it, don't try the next one.
 
 Load the `playwright-cli` skill for its commands. Skip Playwright MCP when the CLI is there: it returns the whole page on most actions, which costs the most tokens.
 
