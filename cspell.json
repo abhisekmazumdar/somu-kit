@@ -26,6 +26,7 @@
     "fqcns",
     "heredocs",
     "twig",
-    "drupalSettings"
+    "drupalSettings",
+    "safaridriver"
   ]
 }
