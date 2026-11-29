@@ -65,3 +65,15 @@ playwright-cli -s=real run-code "async page => { const p = page.context().pages(
 ```
 
 Check the new tab's account before you act. If it throws, ask the user to open a tab in that profile.
+
+## Safari MCP (macOS only)
+
+Ships with Safari (`/usr/bin/safaridriver`); nothing to install. Add it once per Claude Code config (each `CLAUDE_CONFIG_DIR` needs its own):
+
+```bash
+claude mcp add safari-mcp --scope user -- /usr/bin/safaridriver --mcp
+```
+
+Restart Claude Code to load it. Allow it with `"mcp__safari-mcp"` in `permissions.allow` if it should run without asking.
+
+Tested on macOS 27.2 with Safari 27.2 on 2026-11-29: opened a tab, read it, took a screenshot and closed it with no Allow dialog. Sessions started logged out (GitHub showed its sign-in link) and listed only their own tabs.
