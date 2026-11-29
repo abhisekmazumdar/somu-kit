@@ -93,8 +93,9 @@ restating its rules. Constraints specific to issue-queue content:
 
 ## Comments and replies
 
-For any comment, MR reply or review (how core reviewers phrased asks, set
-status and split follow-ups: `references/core-issue-patterns.md`, section B):
+For any comment, MR reply or review (for a review or status change, read
+`references/core-issue-patterns.md` section B: how reviewers phrased asks,
+set status and split follow-ups):
 
 1. Be concise and specific. Reference the relevant code, function, or line.
 2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab.

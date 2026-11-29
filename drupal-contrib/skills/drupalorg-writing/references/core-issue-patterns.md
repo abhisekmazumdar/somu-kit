@@ -7,15 +7,14 @@ for a core post. Read it when writing a new issue, an issue summary, a review
 or a status change. `issue-summary.md` gives the headings; this file says
 what good content under them looks like.
 
-**Scope.** This guide is for contrib queues and for Abhisek's own
-understanding. For the core queue, core's `AGENTS.md` still wins (see
+**Scope.** This guide is for contrib queues. For the core queue, core's `AGENTS.md` still wins (see
 "Drupal core issues" in `SKILL.md`): if it forbids LLM-drafted prose, these
 patterns shape the fact sheet only, and the human writes the post.
 
 **Sources.** The patterns come from the Drupal.org issue handbook and from
 reading long-running core threads. Paraphrase them; never copy an issue body.
 When citing an example issue in a draft, link it and say in 1 line what it
-shows. The example table at the end is the place to record verified ones.
+shows. Cite only issues you opened and checked: a wrong nid misleads.
 
 - Issue summaries: https://www.drupal.org/issue-summaries
 - Issue status values: https://www.drupal.org/docs/develop/issues/fields-and-other-parts-of-an-issue/issue-status-field
@@ -112,8 +111,9 @@ shows. The example table at the end is the place to record verified ones.
   "a kernel test that saves a revision and checks the access result".
 - Disagreement names the trade-off and the deciding factor, then stops. A
   committer who disagreed usually said which maintainer role would decide.
-- "Nit:" or "Not a blocker:" marks a point that must not hold the issue
-  back. Everything else is a blocker by default.
+- Blocking points are correctness, security, coding standards, failing or
+  missing tests, BC breaks and unanswered reviewer threads. Mark everything
+  else "Nit:" or "Not a blocker:", so it never holds the issue back.
 
 ### Status changes
 
@@ -123,7 +123,8 @@ shows. The example table at the end is the place to record verified ones.
   the author or by whoever just addressed feedback.
 - **RTBC** is set by someone other than the author, after reading the full
   diff and checking the summary is current. The comment says what was
-  checked: tests, manual steps, the summary, the change record.
+  checked: tests, manual steps, the summary, the change record. Word it as
+  rule 10 in `SKILL.md` says: verdict, reason, confidence.
 - A committer moving RTBC back to Needs work lists the points and often
   tags the issue ("Needs tests", "Needs change record", "Needs issue
   summary update"). The tag is the to-do; it comes off when done.
@@ -134,8 +135,9 @@ shows. The example table at the end is the place to record verified ones.
 ### Asks committers made again and again
 
 - Update the issue summary so a new reader does not need the whole thread.
-- Add a test that fails without the fix. Post the test-only patch or MR
-  first when possible, so the failure is on record.
+- Add a test that fails without the fix, and show the failure. On a GitLab
+  MR, run the pipeline's manual test-only job, which runs the new tests
+  without the fix; in the patch era this was a test-only patch.
 - Add a change record for API or behaviour changes.
 - Split out the unrelated cleanup into its own issue.
 - Explain why the chosen approach beats the obvious alternative.
@@ -173,14 +175,3 @@ shows. The example table at the end is the place to record verified ones.
   sheet follows the same order (problem, reproduction, approach, rejected
   options, BC, tasks, verdict) so the human can write the post from it.
 
----
-
-## Example issues
-
-Record verified examples here: issues opened and mostly discussed before
-late 2022. 1 to 2 per pattern, link plus 1 line on what it shows. Open the
-issue and check the link, the dates and the claim before adding a row.
-
-| Pattern | Issue | What it shows |
-|---|---|---|
-| | | |
