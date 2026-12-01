@@ -23,14 +23,15 @@ In `~/.claude/settings.json`, or Claude Code asks before every browser command a
 
 ```bash
 claude mcp add chrome-devtools --scope user -- npx -y chrome-devtools-mcp@latest \
-  --browserUrl http://127.0.0.1:9223 --no-usage-statistics --no-performance-crux
+  --browserUrl http://127.0.0.1:9223 --backgroundNewPages \
+  --no-usage-statistics --no-performance-crux
 ```
 
-The two `--no-` flags keep usage data and page URLs from going to Google.
+The two `--no-` flags keep usage data and page URLs from going to Google. `--backgroundNewPages` (1.14.0 or newer) opens every new tab behind the user's windows. A project-scoped `chrome-devtools` entry overrides this one; one with `--autoConnect` drives the user's own Chrome.
 
 ## 4. Log in
 
-`agent-chrome start`, then log in once to each site in the window that opens. Logins stay until the site expires them.
+`agent-chrome start`. It stays behind your windows, so bring it forward (Dock or alt-tab) and log in once to each site. Logins stay until the site expires them.
 
 Only log in to sites you'd let Claude use unsupervised: test and staging sites, low-privilege accounts. Never mail, banking, password managers or production admin accounts. The profile folder (`~/.cache/agent-chrome`) holds those logins: never copy it into a workspace or share it.
 
@@ -40,7 +41,7 @@ Only log in to sites you'd let Claude use unsupervised: test and staging sites, 
 
 Overrides: `AGENT_CHROME_PORT`, `AGENT_CHROME_DIR`, `AGENT_CHROME_BIN`.
 
-Tested on Linux (Chrome 158, playwright-cli 0.1.25, chrome-devtools-mcp 1.14.0) on 2026-11-28. On macOS the script uses `/Applications/Google Chrome.app`; not yet run there.
+Tested on Linux (Chrome 158, playwright-cli 0.1.25, chrome-devtools-mcp 1.14.0) on 2026-11-28. Tested on macOS 27.2 (Chrome 158, same tool versions) on 2026-12-01: start, DevTools MCP tabs, clicks and screenshots, and Playwright `goto`/click/screenshot left the user's app in front. Still brings the window forward: Playwright `tab-new`/`tab-select`, `select_page` with `bringToFront`. Not tested: print, download and permission dialogs.
 
 ## Your own Chrome
 

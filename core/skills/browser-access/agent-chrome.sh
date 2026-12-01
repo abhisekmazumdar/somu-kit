@@ -39,12 +39,37 @@ case "${1:-}" in
   start)
     if up; then echo "$URL"; exit 0; fi
     mkdir -p "$DIR"
+    # A window Chrome opens itself takes focus on macOS. So start with none and
+    # open the first tab in the background below (Playwright's attach opens one
+    # in front if there is none). Without node, a start window takes focus once.
+    first=(--no-startup-window)
+    command -v node >/dev/null 2>&1 || first=(about:blank)
     # 127.0.0.1 only: the port has no password and controls every tab.
+    # The --disable-* flags keep pages at full speed behind other windows.
     nohup "$(find_bin)" --remote-debugging-port="$PORT" \
       --remote-debugging-address=127.0.0.1 --user-data-dir="$DIR" \
-      --no-first-run --no-default-browser-check about:blank \
+      --no-first-run --no-default-browser-check \
+      --disable-backgrounding-occluded-windows --disable-renderer-backgrounding \
+      --disable-background-timer-throttling "${first[@]}" \
       >"$DIR/agent-chrome.log" 2>&1 &
-    for _ in $(seq 1 40); do up && { echo "$URL"; exit 0; }; sleep 0.25; done
+    for _ in $(seq 1 40); do
+      if up; then
+        if [ "${first[0]}" = --no-startup-window ]; then
+          ws="$(curl -fsS --max-time 2 "$URL/json/version" |
+            sed -n 's/.*"webSocketDebuggerUrl": *"\([^"]*\)".*/\1/p')"
+          node -e '
+            const ws = new WebSocket(process.argv[1]);
+            ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Target.createTarget",
+              params: { url: "about:blank", background: true } }));
+            ws.onmessage = () => process.exit(0);
+            ws.onerror = () => process.exit(1);
+            setTimeout(() => process.exit(1), 5000);
+          ' "$ws" || true
+        fi
+        echo "$URL"; exit 0
+      fi
+      sleep 0.25
+    done
     echo "Chrome didn't start. Log: $DIR/agent-chrome.log" >&2
     exit 1
     ;;
