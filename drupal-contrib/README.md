@@ -19,7 +19,13 @@ Codex needs repository skills, standalone custom agents, and `PreToolUse` hooks.
 
 ## Install
 
-Claude Code users can load the skills and agents as plugins (`drupal@somu-kit`, `drupal-contrib@somu-kit`) and run the installer with `--plugins`; see the [repo README](../README.md#drupal-workspaces-drupal-drupal-contrib). Without plugins, run from the Drupal workspace, not this package's source directory:
+Claude Code users can load the skills and agents as plugins (`drupal@somu-kit`, `drupal-contrib@somu-kit`) and run the installer with `--plugins`. In Claude Code 2.1.275 or later, this installs `drupal-contrib` with `drupal` and `core`:
+
+```
+/plugin install drupal-contrib --marketplace abhisekmazumdar/somu-kit
+```
+
+To turn the plugins on only in your Drupal workspaces, see the [repo README](../README.md#drupal-workspaces-drupal-drupal-contrib). Without plugins, run from the Drupal workspace, not this package's source directory:
 
 ```bash
 # Existing command stays compatible: defaults to Claude Code on first install
