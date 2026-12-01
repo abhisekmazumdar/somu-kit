@@ -1,12 +1,14 @@
 ---
 name: browser-access
-description: "Load before any browser tool: Playwright CLI, Chrome DevTools MCP, Safari MCP (macOS), Claude in Chrome, Raycast browser tools, or AppleScript on Chrome. Use for anything about a browser, a web page, a tab or a login: open, list or read tabs, check a page, test a site, take a screenshot, use a logged-in site, debug a slow or broken page. Defaults to the agent Chrome (a separate Chrome that keeps logins and never asks for approval) through Playwright CLI, with Chrome DevTools MCP for traces, Lighthouse audits, network bodies and console stacks. The user's own Chrome only when they name it."
+description: "Load before any browser tool: Playwright CLI, Chrome DevTools MCP, Safari MCP (macOS), Claude in Chrome, Raycast browser tools, or AppleScript on Chrome. Use for anything about a browser, a web page, a tab or a login: open, list or read tabs, check a page, test a site, take a screenshot, use a logged-in site, debug a slow or broken page. Defaults to the agent Chrome (a separate Chrome that keeps logins and never asks for approval) through Playwright CLI, with Chrome DevTools MCP for traces, Lighthouse audits, network bodies and console stacks. The user's own Chrome only when they name it or the project's instructions route a job there. A project's own browser skill or instructions win."
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/agent-chrome.sh *), Bash(agent-chrome *)
 ---
 
 # Browser access
 
 ## Pick the tool
+
+**The project's own rules come first.** When the project's CLAUDE.md, AGENTS.md or one of its skills names a browser tool for a job (say `agent-browser` for QA, or Claude in Chrome for an SSO-only admin UI), use that tool for that job, and the project's rules for it. This skill covers the jobs the project doesn't.
 
 | Need | Use |
 |---|---|
@@ -17,7 +19,7 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/agent-chrome.sh *), Bash(agent-chrome *)
 | A GIF of a flow | Claude in Chrome (`gif_creator`) |
 | How a page looks or behaves in Safari/WebKit, macOS only | **Safari MCP** |
 
-**Browser, tabs or page with no other detail means the agent Chrome.** Its tabs: `mcp__chrome-devtools__list_pages`, or `tab-list` after attaching. The user's own Chrome needs them to say so (my Chrome, my tabs, my profile). Never reach it on your own through Claude in Chrome, Raycast's browser tools or `osascript`, and never ask the user to grant the terminal control of Chrome. A tool fails: report it, don't try the next one.
+**Browser, tabs or page with no other detail means the agent Chrome.** Its tabs: `mcp__chrome-devtools__list_pages`, or `tab-list` after attaching. The user's own Chrome needs them to say so (my Chrome, my tabs, my profile). Never reach it on your own through Claude in Chrome, Raycast's browser tools or `osascript` (a project rule above can send a job there), and never ask the user to grant the terminal control of Chrome. A tool fails: report it, don't try the next one.
 
 Load the `playwright-cli` skill for its commands. Skip Playwright MCP when the CLI is there: it returns the whole page on most actions, which costs the most tokens.
 
