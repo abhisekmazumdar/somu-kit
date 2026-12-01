@@ -19,6 +19,45 @@ Use `glab ci trace <job-name>` as the **primary tool for debugging pipeline fail
 
 ---
 
+## Waiting for an MR pipeline after a push
+
+Use `watch_pipeline.py` (next to this skill's `SKILL.md`). Take the time just
+before the push, push, then watch:
+
+```bash
+date -u +%Y-%m-%dT%H:%M:%SZ
+git push <project>-<issue-id> {branch-name}
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project project/<project> --mr <mr-iid> --since <time from date>
+```
+
+`--branch <source-branch>` finds the open MR instead of `--mr`. It polls
+every 30 seconds (`--interval`) for up to an hour (`--timeout`), then prints
+the pipeline URL and a link to each failed job, marking the ones allowed to
+fail. Exit code: 0 passed, 1 failed or canceled, 2 error (bad repo, glab not
+logged in), 3 timed out. A long run belongs in the background (Claude Code's
+`run_in_background`), so you're told when it ends instead of blocking on it.
+It only reads, so it runs without a permission prompt. Keep the path unquoted.
+
+**Never match a pipeline on the pushed commit's SHA.** Merged-result
+pipelines run on a temporary merge commit of your branch into the target
+branch, so their SHA is not the one you pushed, and a SHA-matching watcher
+never sees them finish. The script reads the MR's own pipeline list
+(`/projects/:id/merge_requests/:iid/pipelines`) and takes the newest one
+created at or after `--since`, whatever its SHA, source or ref. It covers all
+3 kinds an MR can get:
+
+| Kind | `source` | `ref` | SHA |
+|---|---|---|---|
+| Merged-result | `merge_request_event` | `refs/merge-requests/<iid>/merge` | a merge commit, not yours |
+| Detached MR | `merge_request_event` | `refs/merge-requests/<iid>/head` | your commit |
+| Branch | `push` | `<branch>` | your commit |
+
+`--project` is `project/<project>`, where the MR is open; the list still
+includes pipelines that ran in the issue fork. Without `--since` it takes the
+newest MR pipeline, which may be the one from before the push.
+
+---
+
 ## Re-running CI
 
 **`glab ci run` is blocked on git.drupalcode.org** — pipeline triggers via the API are disabled infrastructure-wide. Re-run CI by pushing a new commit:

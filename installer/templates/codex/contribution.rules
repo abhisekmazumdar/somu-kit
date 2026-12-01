@@ -22,6 +22,12 @@ prefix_rule(
     justification = "Opens an MR from an issue fork only; it can't comment.",
 )
 
+prefix_rule(
+    pattern = ["python3", ".agents/skills/drupal-gitlab/watch_pipeline.py"],
+    decision = "allow",
+    justification = "Only reads an MR's pipelines and jobs.",
+)
+
 # Prefix rules cannot skip an arbitrary -C path. Conservatively prompt for
 # escalated git -C calls; read-only in-sandbox operations still run normally.
 prefix_rule(

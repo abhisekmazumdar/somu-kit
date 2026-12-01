@@ -569,17 +569,22 @@ For each fix-list item:
    [ ] Branch up to date with origin/<default-branch>
        → if behind: follow `${CLAUDE_PLUGIN_ROOT}/skills/drupal-issue-reroll/SKILL.md` before pushing
    ```
-7. After all fixes pass preflight: `git -C <webroot>/modules/contrib/<project> push <project>-<nid> HEAD`
-8. Poll pipeline (check the issue fork first — that's where the branch was
-   pushed and where the pipeline runs; `-R project/<project>` 404s unless no
-   fork exists):
+7. After all fixes pass preflight, note the time, then push:
    ```bash
-   GITLAB_HOST=git.drupalcode.org glab ci status -b <branch> -R issue/<project>-<nid>
-   # fallback if that 404s (no fork):
-   GITLAB_HOST=git.drupalcode.org glab ci status -b <branch> -R project/<project>
-   # fallback for non-migrated projects only:
-   drupalorg mr:status <nid> <mr-iid> --format=llm
+   date -u +%Y-%m-%dT%H:%M:%SZ
+   git -C <webroot>/modules/contrib/<project> push <project>-<nid> HEAD
    ```
+8. Wait for the MR's pipeline with `drupal-gitlab`'s watcher, in the
+   background. It reads the pipeline from the MR, created after `--since`,
+   never by the pushed SHA: merged-result pipelines run on a merge commit
+   with a different SHA, so a SHA match misses them.
+   ```bash
+   python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project project/<project> --mr <mr-iid> --since <time from step 7>
+   ```
+   Exit 0 passed, 1 failed (job links printed), 2 error, 3 timed out. On 2,
+   fall back to `GITLAB_HOST=git.drupalcode.org glab ci status -b <branch> -R issue/<project>-<nid>`
+   (then `-R project/<project>` if that 404s; `drupalorg mr:status <nid> <mr-iid> --format=llm`
+   for non-migrated projects only).
 9. If failing, stream the trace:
    ```bash
    GITLAB_HOST=git.drupalcode.org glab ci trace -b <branch> -R issue/<project>-<nid>
@@ -777,13 +782,15 @@ plan are done, run pre-commit checks before staging anything:
 git -C <webroot>/modules/contrib/<project>--<nid> log --oneline -5   # match commit style
 git -C <webroot>/modules/contrib/<project>--<nid> add <specific files>
 git -C <webroot>/modules/contrib/<project>--<nid> commit -m "<message>"
+date -u +%Y-%m-%dT%H:%M:%SZ   # --since for the pipeline watcher
 git -C <webroot>/modules/contrib/<project>--<nid> push <project>-<nid> HEAD
 ```
 
 If the push didn't open an MR, open one (ready, not draft) with `drupal-gitlab`'s
 `create_mr.py` — body from the project's MR template, ending with the AI
-disclosure. Then draft the issue comment as in A11 and end with the **Final
-report**.
+disclosure. Wait for its pipeline with `watch_pipeline.py` as in A10 step 8,
+`--since` the time taken before the push. Then draft
+the issue comment as in A11 and end with the **Final report**.
 
 ---
 

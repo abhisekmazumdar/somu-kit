@@ -68,6 +68,8 @@
       "Bash(GITLAB_HOST=git.drupalcode.org glab mr create*)",
       "Bash(GITLAB_HOST=git.drupalcode.org glab mr update*)",
       "Bash(python3 .claude/skills/drupal-gitlab/create_mr.py *)",
+      "Bash(python3 .claude/skills/drupal-gitlab/watch_pipeline.py *)",
+      "Bash(date -u +*)",
       "Bash(cat *)",
       "Bash(head *)",
       "Bash(tail *)",

@@ -226,6 +226,17 @@ glab ci view            # interactive view
 glab ci trace <job>     # stream full job log — use this to debug failures
 ```
 
+To wait for an MR's pipeline after a push, use `watch_pipeline.py` (next to
+this skill's `SKILL.md`), never a loop that matches the pushed SHA:
+merged-result pipelines run on a merge commit with a different SHA.
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project project/<repo> --mr <mr-iid> --since <UTC time taken before the push>
+```
+
+Exit 0 passed, 1 failed, 2 error, 3 timed out; it prints the failed job links.
+Details: [references/ci-cd.md](references/ci-cd.md).
+
 **Note:** `glab ci run` does not work on git.drupalcode.org — pipeline triggers are blocked. Re-run CI by pushing a new commit (or `git commit --allow-empty`).
 
 ---
