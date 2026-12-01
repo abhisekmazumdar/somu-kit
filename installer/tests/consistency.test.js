@@ -34,8 +34,7 @@ test('verdict and confidence examples use no em dash, so drafts copy none', () =
 });
 
 test('AI is never a co-decider in drafting guidance', () => {
-  const voice = fs.readFileSync(require('node:path').join(__dirname, '../../core/skills/write-like-abhisek/SKILL.md'), 'utf8');
-  for (const [name, text] of [['write-like-abhisek', voice], ['drupalorg-writing', read('skills/drupalorg-writing/SKILL.md')]]) {
+  for (const [name, text] of [['drupalorg-writing', read('skills/drupalorg-writing/SKILL.md')]]) {
     assert.doesNotMatch(text, /with (Claude|AI)[^.\n]*we both/i, name);
     assert.doesNotMatch(text, /back-and-forth with Claude/i, name);
   }

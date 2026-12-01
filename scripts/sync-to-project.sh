@@ -3,7 +3,7 @@
 # on the web, GitHub Actions) can use it. Edit the skill here, never the copy.
 #
 # Usage: scripts/sync-to-project.sh <plugin>/<skill> <path-to-project-repo>
-# Example: scripts/sync-to-project.sh core/write-like-abhisek ~/Code/abhisek-xyz-astro
+# Example: scripts/sync-to-project.sh core/prove-it-works ~/Code/some-project
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
