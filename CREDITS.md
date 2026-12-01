@@ -15,7 +15,6 @@ copyright; ideas reworded in my own words are credited too.
 | Where | Idea | Source | License |
 |---|---|---|---|
 | `core/` principle skills | 1 rule per short skill | pstack (Lauren Tan) | MIT |
-| `core/write-like-abhisek` Slop patterns | Named AI-writing patterns: trailing "-ing" clauses, groups of 3, praise openers, hedges | pstack `unslop` (Lauren Tan); EveryInc `ce-noslop` | MIT |
 | `core/skateboard-mvp` | Making sense of MVP: skateboard, bicycle, car | [Henrik Kniberg](https://blog.crisp.se/2016/01/25/henrikkniberg/making-sense-of-mvp) | n/a (no text copied) |
 | `core/skateboard-mvp` ticket hand-off | Thin end-to-end tickets with "Blocked by", shown for approval before publishing | [mattpocock/skills](https://github.com/mattpocock/skills) `to-tickets` (Matt Pocock) | MIT |
 | `drupal-contrib/drupal-issue-plan` Step 2 | 1 numbered round of questions, each with a recommended answer | mattpocock/skills `grilling` | MIT |

@@ -6,7 +6,7 @@ My Claude Code skills in 1 repo, in 3 layers.
 
 | Layer | What | How it's installed |
 |---|---|---|
-| `core` | Writing voice, skateboard planning, working principles | Claude Code plugin, user level, every laptop |
+| `core` | Skateboard planning, browser access, working principles | Claude Code plugin, user level, every laptop |
 | `drupal` | Any Drupal project: coding standards, DDEV, impact map, PHPUnit | Claude Code plugin, on per workspace; npx for Codex |
 | `drupal-contrib` | drupal.org + GitLab contribution: issues, MRs, reviews, agents | Claude Code plugin, on per workspace; npx for Codex |
 
@@ -17,7 +17,6 @@ Rule: a layer only uses layers below it. `drupal-contrib` → `drupal` → `core
 | Skill | Use |
 |---|---|
 | `somu` | Not sure which skill fits? `/core:somu <task>` names them and the order |
-| `write-like-abhisek` | Anything I post or send as myself |
 | `skateboard-mvp` | Plan a feature as thin usable slices |
 | `reuse-first` | Check existing code, issues and MRs before building |
 | `fix-root-causes` | Fix the fault, not the symptom |
@@ -47,7 +46,7 @@ claude plugin marketplace add abhisekmazumdar/somu-kit
 claude plugin install core@somu-kit --scope user
 ```
 
-Don't also keep a `~/.claude/skills/write-like-abhisek` symlink, or the skill loads twice.
+My writing-voice skill (`write-like-abhisek`) isn't in this repo. It's personal, so it lives in `~/.claude/skills/` on each laptop. `drupalorg-writing` and `somu` use it when it's installed and work without it.
 
 ## Drupal workspaces (drupal, drupal-contrib)
 
@@ -85,24 +84,20 @@ Paths to a plugin's own files use `${CLAUDE_PLUGIN_ROOT}` (unquoted, so permissi
 
 ## Evals: does the right skill fire?
 
-`core/evals/` has 10 cases: 7 check that a realistic prompt loads the right skill, 3 check that unrelated prompts load none. Run them after changing a skill's description:
+`core/evals/` has 8 cases: 5 check that a realistic prompt loads the right skill, 3 check that unrelated prompts load none. Run them after changing a skill's description:
 
 ```sh
 claude plugin eval ./core --trust-plugin --ablation none --no-publish -j 4 --max-cost-usd 5
 ```
 
-Last run (2026-11-26): 10 of 10 cases passed, 2 runs each, $1.57. Results stay local in `core/evals/results/`.
+Last run (2026-11-26, before the 2 voice cases moved out with `write-like-abhisek`): 10 of 10 cases passed, 2 runs each, $1.57. Results stay local in `core/evals/results/`.
 
 ## Copies in other repos (cloud runs)
 
-Cloud runs only see skills committed to their own repo. These keep a copy:
-
-- `abhisekmazumdar/abhisek-xyz-astro`: `write-like-abhisek`
-
-Refresh after a change:
+Cloud runs only see skills committed to their own repo. To give one a copy of a skill from here, and refresh it after a change:
 
 ```sh
-scripts/sync-to-project.sh core/write-like-abhisek ~/Code/abhisek-xyz-astro
+scripts/sync-to-project.sh <plugin>/<skill> <path-to-project-repo>
 ```
 
 ## Credits

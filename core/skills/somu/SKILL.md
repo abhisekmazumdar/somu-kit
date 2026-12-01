@@ -23,7 +23,7 @@ generic one. Don't open skill files just to choose.
 | Bug or failing test | `fix-root-causes` → `prove-it-works` |
 | Review someone's change | the project's review flow if there is one, then `prove-it-works` for each finding |
 | Choose between approaches | `long-term-maintainability`, plus `community-first` in open source |
-| Write anything posted as the user | the project's writing skill for that platform if there is one, then `write-like-abhisek` |
+| Write anything posted as the user | the project's writing skill for that platform if there is one, then the user's own voice skill if installed |
 | Open source decision (scope, release, who does what) | `community-first` |
 | Anything in a browser (check a page, use a logged-in site, debug a slow page) | `browser-access` → the tool it picks → `prove-it-works` |
 
