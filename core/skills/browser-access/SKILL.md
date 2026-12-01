@@ -26,8 +26,8 @@ Load the `playwright-cli` skill for its commands. Skip Playwright MCP when the C
 A separate Chrome window with its own profile, next to the user's Chrome. It keeps its logins and never shows Chrome's Allow dialog, so it works while nobody is watching. It can't see the user's own tabs. Same commands on Linux and macOS:
 
 ```bash
-agent-chrome start     # prints http://127.0.0.1:9223; does nothing if already up
-playwright-cli -s=agent attach --cdp=http://127.0.0.1:9223
+agent-chrome start     # prints its address (default http://127.0.0.1:9223); does nothing if already up
+playwright-cli -s=agent attach --cdp=<the address it printed>
 ```
 
 `agent-chrome` not found? Run `${CLAUDE_SKILL_DIR}/agent-chrome.sh install` once, then follow [setup](references/setup.md).

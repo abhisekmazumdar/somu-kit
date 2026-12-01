@@ -27,7 +27,7 @@ claude mcp add chrome-devtools --scope user -- npx -y chrome-devtools-mcp@latest
   --no-usage-statistics --no-performance-crux
 ```
 
-The two `--no-` flags keep usage data and page URLs from going to Google. `--backgroundNewPages` (1.14.0 or newer) opens every new tab behind the user's windows. A project-scoped `chrome-devtools` entry overrides this one; one with `--autoConnect` drives the user's own Chrome.
+Something else already on port 9223? Set `AGENT_CHROME_PORT` in your shell startup file (`~/.zshenv` for zsh, so non-interactive shells see it too) and use the same port here. The two `--no-` flags keep usage data and page URLs from going to Google. `--backgroundNewPages` (1.14.0 or newer) opens every new tab behind the user's windows. A project-scoped `chrome-devtools` entry overrides this one; one with `--autoConnect` drives the user's own Chrome.
 
 ## 4. Log in
 
