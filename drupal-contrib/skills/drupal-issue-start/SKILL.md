@@ -590,6 +590,22 @@ Delegated agents run as sub-agents and can't talk to the user directly mid-run. 
 
 Never proceed past a pause on the user's behalf. The loop ends only when an agent's final message isn't a pause. After go, a pause should be rare — a ❌ blocker hit mid-run, or a reroll conflict too risky to resolve alone.
 
+### Pipeline still running
+
+`drupal-issue-agent` waits at most 9 minutes for CI. If its final report has a
+`Watch:` line, the pipeline was still running: relay the report as usual, then
+run that command in the background (Claude Code's `run_in_background`) so the
+human isn't held up. Where commands can't run in the background, give the
+human the command instead. When it ends:
+
+- **Exit 0:** say the pipeline passed, with its URL, and update the record's
+  MR line.
+- **Exit 1:** relay the failed job links, then resume `drupal-issue-agent` at
+  A10 step 9 with that output. The go already covers fixing what its own
+  change broke and pushing again; failures the change didn't cause are
+  reported, not fixed.
+- **Exit 2 or 3:** say so, with the pipeline URL if it printed one.
+
 ---
 
 ## Phase 6 — After work

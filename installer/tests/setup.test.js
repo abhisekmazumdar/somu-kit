@@ -205,6 +205,7 @@ test('plugin mode leaves skills and agents to the plugins and approves their cac
   assert.ok(fs.existsSync(path.join(cwd, '.drupal-contrib/agents/drupal-issue-agent.md')));
   const allow = JSON.parse(read(cwd, '.claude/settings.json')).permissions.allow;
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/create_mr.py *)`));
+  assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/watch_pipeline.py *)`));
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal/*/skills/drupal-coding-standards/ci_lint.py *)`));
   assert.equal(JSON.parse(read(cwd, '.drupal-contrib/install.json')).plugins, true);
   run();

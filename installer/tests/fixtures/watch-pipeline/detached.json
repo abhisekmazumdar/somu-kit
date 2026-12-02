@@ -1,0 +1,27 @@
+{
+  "/projects/project%2Fai/merge_requests/12/pipelines?per_page=100": {
+    "__sequence__": [
+      [
+        {
+          "id": 950, "iid": 45, "project_id": 222,
+          "sha": "a1b2c3d4e5f60000000000000000000000000000",
+          "ref": "refs/merge-requests/12/head",
+          "source": "merge_request_event", "status": "running",
+          "created_at": "2026-12-01T10:01:05+00:00",
+          "web_url": "https://git.drupalcode.org/issue/ai-3540491/-/pipelines/950"
+        }
+      ],
+      [
+        {
+          "id": 950, "iid": 45, "project_id": 222,
+          "sha": "a1b2c3d4e5f60000000000000000000000000000",
+          "ref": "refs/merge-requests/12/head",
+          "source": "merge_request_event", "status": "success",
+          "created_at": "2026-12-01T10:01:05+00:00",
+          "web_url": "https://git.drupalcode.org/issue/ai-3540491/-/pipelines/950"
+        }
+      ]
+    ]
+  },
+  "/projects/222/pipelines/950/jobs?scope%5B%5D=failed&per_page=100": []
+}
