@@ -50,7 +50,7 @@ Only when the user asks and is there: every new connection shows an Allow dialog
 1. In Chrome, open `chrome://inspect/#remote-debugging` and turn remote debugging on.
 2. `playwright-cli -s=real attach --cdp=ws://127.0.0.1:9222/devtools/browser`. The user clicks Allow.
 3. The attach saves a snapshot of the user's current tab to `.playwright-cli/`. Delete it unread.
-4. Open new tabs; never navigate one the user opened. End with `detach`, never `close` (it can quit their Chrome).
+4. Open new tabs in the background (`run-code`, see the skill's Playwright CLI tips); `tab-new` and `tab-select` bring Chrome forward, so the hook asks first in the `-s=real` session. Never navigate a tab the user opened. End with `detach`, never `close` (it can quit their Chrome).
 5. Tell the user remote debugging is still on; they turn it off on the same page.
 
 Use this address, not `--cdp=chrome`: on macOS, `--cdp=chrome` reads Chrome's profile folder and fails with `EPERM` unless the terminal has Full Disk Access.

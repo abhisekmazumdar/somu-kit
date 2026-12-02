@@ -27,6 +27,8 @@ Rule: a layer only uses layers below it. `drupal-contrib` → `drupal` → `core
 
 Skills are namespaced by plugin: `/core:skateboard-mvp`.
 
+`core` also ships 1 hook, `core/hooks/browser-focus-guard.py`. On macOS a browser call that opens a tab in front or selects one takes the keyboard from whatever you're typing in. The hook denies those calls (`playwright-cli tab-new`/`tab-select`, Playwright MCP, DevTools `new_page` without `background: true`) and asks before a headed window or attaching to your own Chrome. Needs `python3`.
+
 ## Install (once per laptop)
 
 In Claude Code:

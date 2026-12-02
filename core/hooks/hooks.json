@@ -1,0 +1,17 @@
+{
+  "description": "Keeps browser tools from taking the user's window focus. See browser-focus-guard.py.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*([Pp]laywright|chrome-devtools).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/browser-focus-guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
