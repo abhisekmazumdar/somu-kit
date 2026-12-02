@@ -20,6 +20,7 @@ const skip = spawnSync('python3', ['--version'], { encoding: 'utf8' }).status ==
 
 // Answers `glab api ... <endpoint>` with fixture[endpoint]. A value of
 // {"__sequence__": [...]} returns the next item per call, then repeats the last.
+// An item "__fail__" makes that call fail, like a network blip.
 const fakeGlab = `#!/usr/bin/env python3
 import json, os, sys
 endpoint = sys.argv[-1]
@@ -33,6 +34,9 @@ if isinstance(value, dict) and "__sequence__" in value:
     n = int(open(counter).read()) if os.path.exists(counter) else 0
     open(counter, "w").write(str(n + 1))
     value = value["__sequence__"][min(n, len(value["__sequence__"]) - 1)]
+if value == "__fail__":
+    print("connection reset: " + endpoint, file=sys.stderr)
+    sys.exit(1)
 print(json.dumps(value))
 `;
 
@@ -86,4 +90,26 @@ test('a glab failure is an error, not a red pipeline', { skip }, t => {
   const r = watch(t, 'merged-result', '--mr', '99');
   assert.equal(r.status, 2);
   assert.match(r.stderr, /glab api GET .*merge_requests\/99\/pipelines.* failed: 404/);
+});
+
+test('a glab failure mid-watch is retried, not fatal', { skip }, t => {
+  const r = watch(t, 'flaky', '--mr', '12', '--since', '2026-12-01T10:00:00Z');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /WARN: glab api GET .* failed: connection reset.* \(retry 1\/3\)/);
+  assert.match(r.stdout, /Pipeline #980 success/);
+});
+
+test('gives up with exit 2 once the retries run out', { skip }, t => {
+  const r = watch(t, 'flaky', '--mr', '13', '--since', '2026-12-01T10:00:00Z', '--retries', '2');
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /\(retry 2\/2\)\nERROR: glab api GET .* failed: connection reset/);
+});
+
+test('--skew lets a local clock run ahead of GitLab\'s', { skip }, t => {
+  // The pipeline was created at 10:01:30, 30 s before the local --since.
+  const r = watch(t, 'branch', '--mr', '12', '--since', '2026-12-01T10:02:00Z', '--timeout', '0');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /Pipeline #970 canceled/);
+  const strict = watch(t, 'branch', '--mr', '12', '--since', '2026-12-01T10:02:00Z', '--skew', '0', '--timeout', '0');
+  assert.equal(strict.status, 3, strict.stderr);
 });

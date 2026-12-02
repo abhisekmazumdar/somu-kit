@@ -34,9 +34,15 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project p
 every 30 seconds (`--interval`) for up to an hour (`--timeout`), then prints
 the pipeline URL and a link to each failed job, marking the ones allowed to
 fail. Exit code: 0 passed, 1 failed or canceled, 2 error (bad repo, glab not
-logged in), 3 timed out. A long run belongs in the background (Claude Code's
+logged in, or a `glab api` call still failing after `--retries`, default 3,
+once the first poll worked), 3 timed out. `--since` is moved back by
+`--skew` seconds (default 60) in case the local clock runs ahead of GitLab's.
+In the main session, run a long watch in the background (Claude Code's
 `run_in_background`), so you're told when it ends instead of blocking on it.
-It only reads, so it runs without a permission prompt. Keep the path unquoted.
+A sub-agent can't wait on a background job: it runs the watcher in the
+foreground with `--timeout 540` and hands a still-running pipeline back to
+its caller. It only reads, so it runs without a permission prompt. Keep the
+path unquoted.
 
 **Never match a pipeline on the pushed commit's SHA.** Merged-result
 pipelines run on a temporary merge commit of your branch into the target
@@ -44,13 +50,18 @@ branch, so their SHA is not the one you pushed, and a SHA-matching watcher
 never sees them finish. The script reads the MR's own pipeline list
 (`/projects/:id/merge_requests/:iid/pipelines`) and takes the newest one
 created at or after `--since`, whatever its SHA, source or ref. It covers all
-3 kinds an MR can get:
+3 kinds an MR can get. The `ref` column is GitLab's usual value; it varies by
+host and project setup, which is one more reason not to match on it:
 
 | Kind | `source` | `ref` | SHA |
 |---|---|---|---|
 | Merged-result | `merge_request_event` | `refs/merge-requests/<iid>/merge` | a merge commit, not yours |
 | Detached MR | `merge_request_event` | `refs/merge-requests/<iid>/head` | your commit |
 | Branch | `push` | `<branch>` | your commit |
+
+On git.drupalcode.org (checked 2026-12-02 on 3 `project/ai` MRs), MR
+pipelines ran in the issue fork with `source` `merge_request_event`, `ref` the
+plain branch name and the pushed SHA.
 
 `--project` is `project/<project>`, where the MR is open; the list still
 includes pipelines that ran in the issue fork. Without `--since` it takes the
