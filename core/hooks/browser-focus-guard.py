@@ -10,6 +10,7 @@ The browser-access skill says which calls do that; this hook enforces it.
   the user is there).
 - playwright-cli --headed, or attach to the user's own Chrome (port 9222,
   --cdp=chrome, --extension): ask.
+- agent-chrome login, agent-chrome start --headed: ask. Both open a window.
 - Chrome DevTools MCP new_page without background: true, select_page with
   bringToFront: true: deny.
 - Playwright MCP tools: deny. They open a visible window by default.
@@ -50,6 +51,11 @@ HEADED_REASON = (
 OWN_CHROME_REASON = (
     "This attaches to the user's own Chrome, with every tab and login. Allow "
     'only if the user asked for their own Chrome and is at the computer.'
+)
+AGENT_CHROME_WINDOW_REASON = (
+    'agent-chrome {cmd} opens a Chrome window in front of the user. Ask the '
+    'user to run it (! agent-chrome login <url>) when they are at the '
+    'computer; allow only if they asked for it.'
 )
 NEW_PAGE_REASON = (
     'new_page without background: true opens the tab in front and takes the '
@@ -138,6 +144,12 @@ def check_bash(command, depth=0):
         # tab-new" passes. A leading VAR=x, env or exec still counts.
         at_command_position = i == 0 or is_punct(tokens[i - 1]) or re.fullmatch(r'\w+=.*', tokens[i - 1]) \
             or os.path.basename(tokens[i - 1]) in ('env', 'command', 'exec', 'time', 'nohup')
+        if os.path.basename(token) in ('agent-chrome', 'agent-chrome.sh') and (
+                at_command_position or os.path.basename(tokens[i - 1]) in ('bash', 'sh', 'zsh')):
+            sub = tokens[i + 1:i + 3]
+            if sub[:1] == ['login'] or sub == ['start', '--headed']:
+                cmd = 'login' if sub[0] == 'login' else 'start --headed'
+                verdicts.append(('ask', AGENT_CHROME_WINDOW_REASON.format(cmd=cmd)))
         if at_command_position and is_playwright_cli(tokens, i):
             end = next((j for j in range(i + 1, len(tokens)) if is_punct(tokens[j])), len(tokens))
             verdicts.append(check_playwright_cli(tokens[i + 1:end]))

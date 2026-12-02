@@ -31,17 +31,19 @@ Something else already on port 9223? Set `AGENT_CHROME_PORT` in your shell start
 
 ## 4. Log in
 
-`agent-chrome start`. It stays behind your windows, so bring it forward (Dock or alt-tab) and log in once to each site. Logins stay until the site expires them.
+`agent-chrome login <site url>`. It stops the headless agent Chrome and opens the same profile in a window. Log in to each site the agents need, then quit that Chrome (Cmd+Q on macOS, close its last window on Linux): it comes back headless with the logins. Logins stay until the site expires them. Google refuses sign-in from headless Chrome, so always log in this way.
 
 Only log in to sites you'd let Claude use unsupervised: test and staging sites, low-privilege accounts. Never mail, banking, password managers or production admin accounts. The profile folder (`~/.cache/agent-chrome`) holds those logins: never copy it into a workspace or share it.
 
 ## How it works
 
-`agent-chrome start` runs Chrome with its own profile (`--user-data-dir=~/.cache/agent-chrome`) and a debugging port (`--remote-debugging-port=9223`) on 127.0.0.1 only. Chrome asks for Allow only on the user's own profile, so this one never prompts. The port has no password, so the script never opens it to the network. `stop` asks Chrome to close itself, which saves its cookies; a kill can lose the last 30 seconds of logins.
+`agent-chrome start` runs headless Chrome (`--headless`, the full browser without a window) with its own profile (`--user-data-dir=~/.cache/agent-chrome`) and a debugging port (`--remote-debugging-port=9223`) on 127.0.0.1 only. Chrome asks for Allow only on the user's own profile, so this one never prompts. The port has no password, so the script never opens it to the network. `stop` asks Chrome to close itself, which saves its cookies; a kill can lose the last 30 seconds of logins.
+
+Headless and headed runs share the profile and the keychain key, so logins carry over; only one runs at a time. Headless Chrome sends "HeadlessChrome" in its user agent, so `start` passes the normal Chrome one for the installed version. `start --headed` is the old window mode (it starts with no window and opens its first tab in the background), for sites that refuse headless. `status` prints the mode.
 
 Overrides: `AGENT_CHROME_PORT`, `AGENT_CHROME_DIR`, `AGENT_CHROME_BIN`.
 
-Tested on Linux (Chrome 158, playwright-cli 0.1.25, chrome-devtools-mcp 1.14.0) on 2026-11-28. Tested on macOS 27.2 (Chrome 158, same tool versions) on 2026-12-01: start, DevTools MCP tabs, clicks and screenshots, and Playwright `goto`/click/screenshot left the user's app in front. Still brings the window forward: Playwright `tab-new`/`tab-select`, `select_page` with `bringToFront`. Not tested: print, download and permission dialogs.
+Tested on Linux (Chrome 158, playwright-cli 0.1.25, chrome-devtools-mcp 1.14.0) on 2026-11-28. Tested on macOS 27.2 (Chrome 158, same tool versions) on 2026-12-01: start, DevTools MCP tabs, clicks and screenshots, and Playwright `goto`/click/screenshot left the user's app in front. Still brings the window forward: Playwright `tab-new`/`tab-select`, `select_page` with `bringToFront`. Not tested: print, download and permission dialogs. Headless by default since 2026-12-02 (macOS 27.2, Chrome 158): `start` and `stop` left the user's app in front, and two sites' logins (one a GitLab) made in the headed profile still worked headless.
 
 ## Your own Chrome
 
