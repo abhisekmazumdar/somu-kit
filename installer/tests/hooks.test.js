@@ -45,3 +45,37 @@ test('malformed input blocks without exposing command credentials', () => {
   assert.equal(result.status, 2);
   assert.doesNotMatch(result.stderr, /TOP_SECRET/);
 });
+
+// approve-read-pipes.py answers "allow" only for a whole command it can show is
+// a read, and stays silent otherwise so the permission rules decide.
+const approver = path.resolve(__dirname, '../templates/hooks/approve-read-pipes.py');
+const decide = (command) => {
+  const result = spawnSync('python3', ['-I', approver], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim() ? JSON.parse(result.stdout).hookSpecificOutput : null;
+};
+const approvedReads = [
+  `GITLAB_HOST=git.drupalcode.org glab api --hostname git.drupalcode.org "projects/project%2Fai/merge_requests/61" 2>&1 | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['sha'],d['state'])"`,
+  `glab api "projects/project%2Fai/pipelines/9/jobs" | python3 -c "import json,sys;[print(j['id'],j['name'],j['status']) for j in json.load(sys.stdin)]"`,
+  'drupalorg issue:show 3540491 --format=json | jq .title',
+  'cd drupal11 && git -C web/modules/contrib/ai log --oneline -5 | head -3',
+  'curl -s -A "drupal-contrib-cli" "https://www.drupal.org/api-d7/node.json?nid=3540491" | python3 -c "import json,sys;print(json.load(sys.stdin)[\'list\'][0][\'title\'])"',
+  'glab -R project/ai mr view 4 | head',
+];
+const unanswered = [
+  'glab api -X POST projects/1/issues/3/notes -F body=x | python3 -c "print(1)"',
+  'glab api projects > out.json', 'glab api projects & rm -rf x', 'glab api $(cat url)',
+  'python3 -c "import os; os.system(\'id\')"', 'python3 -c "import sys; sys.modules[\'os\']"',
+  'python3 -c "print(().__class__.__base__)"', 'python3 -c "open(\'x\', \'w\').write(\'1\')"',
+  'python3 -c "from sys import modules"', 'python3 -c "exec(\'1\')"', 'python3 script.py',
+  'curl -s -o /tmp/x https://www.drupal.org/', 'curl -s https://example.com/', 'curl -d x=1 https://www.drupal.org/',
+  'drupalorg issue:apply 3540491', 'git -c core.pager=less log', 'git push', 'sort -o out in',
+  'rm -rf issues', 'cat <<EOF\nx\nEOF',
+];
+for (const command of approvedReads) test(`approver allows ${command}`, () => {
+  const decision = decide(command);
+  assert.equal(decision?.permissionDecision, 'allow');
+  // Approved Python never imports from the working directory.
+  assert.doesNotMatch(decision.updatedInput.command, /python3 -c/);
+});
+for (const command of unanswered) test(`approver stays silent on ${command}`, () => assert.equal(decide(command), null));

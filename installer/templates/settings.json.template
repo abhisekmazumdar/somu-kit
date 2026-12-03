@@ -65,6 +65,7 @@
       "Bash(GITLAB_HOST=git.drupalcode.org glab pipeline view*)",
       "Bash(GITLAB_HOST=git.drupalcode.org glab auth status*)",
       "Bash(GITLAB_HOST=git.drupalcode.org glab repo view*)",
+      "Bash(GITLAB_HOST=git.drupalcode.org glab api *)",
       "Bash(GITLAB_HOST=git.drupalcode.org glab mr create*)",
       "Bash(GITLAB_HOST=git.drupalcode.org glab mr update*)",
       "Bash(python3 .claude/skills/drupal-gitlab/create_mr.py *)",
@@ -119,7 +120,15 @@
       "Bash(*glab*issue reopen*)",
       "Bash(*glab*ci run*)",
       "Bash(*glab*pipeline run*)",
-      "Bash(*glab*api*)",
+      "Bash(*glab*api* -X*)",
+      "Bash(*glab*api* --method*)",
+      "Bash(*glab*api* -f*)",
+      "Bash(*glab*api* -F*)",
+      "Bash(*glab*api* --field*)",
+      "Bash(*glab*api* --raw-field*)",
+      "Bash(*glab*api* --input*)",
+      "Bash(*glab*api* -H*)",
+      "Bash(*glab*api* --header*)",
       "Bash(drupalorg issue:assign*)",
       "Bash(drupalorg issue:unassign*)",
       "Bash(drupalorg issue:reassign*)",
@@ -169,6 +178,10 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-dangerous-git.sh"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/approve-read-pipes.py"
           }
         ]
       }
