@@ -6,14 +6,19 @@ a pipeline like `glab api ... | python3 -c "import json,sys; ..."` asks every
 time even though it only reads. This hook checks the whole command and
 answers "allow" only when every part of it is a known read:
 
-- `cd <dir>`
-- GitLab reads: `glab api` without a write flag, `glab mr|issue|ci` reads
-- `drupalorg` read commands, read-only `git` verbs, `curl` GETs to drupal.org
+- `cd <dir>` inside the workspace
+- GitLab reads on git.drupalcode.org: `glab api` without a write flag,
+  `glab mr|issue|ci` reads; `--hostname` and `-R` may not name another host
+- `drupalorg` read commands, local read-only `git` verbs, `curl` GETs to
+  drupal.org
 - `python3 -c <code>` whose code passes an AST allowlist: stdlib parsing
   modules only, no open/exec/eval/getattr, no dunder access, sys limited to
   its streams and argv. Approved Python runs with `-I`, so a planted json.py
   in the current directory is never imported.
-- text filters: jq, head, tail, wc, cut, tr, sort, grep, column, cat, echo
+- text filters: jq, head, tail, wc, cut, tr, sort, grep, column, cat, echo.
+  A file they name must resolve (symlinks followed) inside the workspace and
+  not look like a secret; no globs, variables or `~`, no recursive grep, and
+  no jq program that reads the environment.
 
 Anything else (redirection to a file, command substitution, a background
 `&`, a subshell, an unknown command) gets no answer, and the normal
@@ -22,7 +27,9 @@ Claude Code still checks those, and block-dangerous-git.sh still blocks.
 """
 
 import ast
+import fnmatch
 import json
+import os
 import re
 import shlex
 import sys
@@ -43,8 +50,20 @@ DRUPALORG_READS = {'issue:show', 'issue:search', 'issue:get-fork', 'maintainer:i
                    'mr:status', 'project:issues', 'project:release-notes', 'project:releases',
                    'list', 'help'}
 
-GIT_READS = {'log', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'ls-files', 'ls-remote'}
-GIT_BAD_FLAGS = ('-c', '--output', '--upload-pack', '-u', '--exec', '--ext-diff')
+# Local verbs only: ls-remote would reach any URL it is given.
+GIT_READS = {'log', 'show', 'diff', 'status', 'rev-parse', 'merge-base', 'ls-files'}
+GIT_BAD_FLAGS = ('-c', '--output', '--upload-pack', '-u', '--exec', '--ext-diff', '--no-index')
+
+GITLAB_HOST = 'git.drupalcode.org'
+GLAB_REPO = re.compile(r'^(?:git\.drupalcode\.org/)?[A-Za-z0-9_-][\w-]*(?:/[\w.-]+)+$')
+
+# Same lists as check-command.py (tests/hooks.test.js keeps them in step).
+SECRET_GLOBS = ('*.pem', '*.key', '*.pfx', '*.p12', 'id_rsa*', 'id_ed25519*', '.netrc', '.npmrc')
+SECRET_DIR_NAMES = ('secrets', '.ssh', '.aws')
+ENV_SAFE_SUFFIXES = ('.example', '.sample', '.dist', '.template', '.defaults', '.test')
+# Shell expansion would change the path after this hook has checked it.
+EXPANDING = set('$~*?[{')
+JQ_ENV = re.compile(r'\$ENV\b|(?<![\w$.])env\b')
 
 CURL_HOSTS = ('https://www.drupal.org/', 'https://git.drupalcode.org/')
 CURL_FLAGS = {'-s', '-S', '-L', '-f', '-sS', '-sL', '-fsSL', '-sSL', '-fsS', '--silent',
@@ -92,7 +111,68 @@ def flag_name(token):
     return token.split('=', 1)[0]
 
 
-def safe_segment(words):
+def is_secret_path(path):
+    parts = re.split(r'[\\/]', path)
+    base = parts[-1]
+    if base == '.env' or (base.startswith('.env.') and not base.endswith(ENV_SAFE_SUFFIXES)):
+        return True
+    if any(fnmatch.fnmatch(base, pattern) for pattern in SECRET_GLOBS):
+        return True
+    return any(part in SECRET_DIR_NAMES for part in parts[:-1])
+
+
+def resolve(token, cwd, root):
+    """The real path of token, or None when it leaves root or may expand."""
+    if not token or EXPANDING & set(token):
+        return None
+    path = os.path.realpath(os.path.join(cwd, token))
+    if path != root and not path.startswith(root.rstrip(os.sep) + os.sep):
+        return None
+    return path
+
+
+def safe_file(token, cwd, root):
+    path = resolve(token, cwd, root)
+    return path is not None and not is_secret_path(token) and not is_secret_path(path)
+
+
+def safe_filter(cmd, args, cwd, root):
+    if cmd in ('echo', 'tr'):
+        return True  # no file arguments
+    if cmd == 'sort' and any(flag_name(a) in ('-o', '--output') or a.startswith('-o') for a in args):
+        return False
+    flags = [a for a in args if a.startswith('-') and a != '-']
+    files = [a for a in args if not a.startswith('-') or a == '-']
+    if cmd in ('grep', 'egrep'):
+        short = ''.join(f[1:] for f in flags if not f.startswith('--'))
+        if 'r' in short or 'R' in short or any(flag_name(f) in ('--recursive', '--dereference-recursive', '--directories', '-d') for f in flags):
+            return False
+        if files and not any(flag_name(f) in ('-e', '-f', '--regexp', '--file') for f in flags):
+            files = files[1:]  # the pattern
+    if cmd == 'jq' and files:
+        if JQ_ENV.search(files[0]):
+            return False
+        files = files[1:]  # the program
+    # --file=PATH, --files0-from=PATH, --rawfile=... name a file too.
+    files += [f.split('=', 1)[1] for f in flags if '=' in f and 'file' in flag_name(f)]
+    return all(f == '-' or safe_file(f, cwd, root) for f in files)
+
+
+def option_value(args, i, names):
+    """(value, next index) for -R x, -R=x, -Rx, --repo x, --repo=x; else None."""
+    a = args[i]
+    for name in names:
+        if a == name:
+            return (args[i + 1] if i + 1 < len(args) else ''), i + 2
+        if a.startswith(name + '='):
+            return a[len(name) + 1:], i + 1
+        if len(name) == 2 and a.startswith(name):
+            return a[2:], i + 1
+    return None
+
+
+def safe_segment(words, state):
+    cwd, root = state['cwd'], state['root']
     while words and '=' in words[0] and not words[0].startswith('-'):
         if words[0] not in ALLOWED_ENV:
             return False
@@ -101,19 +181,34 @@ def safe_segment(words):
         return False
     cmd, args = words[0], words[1:]
     if cmd == 'cd':
-        return len(args) <= 1
+        target = resolve(args[0], cwd, root) if len(args) == 1 else None
+        if target is None:
+            return False
+        state['cwd'] = target
+        return True
     if cmd in FILTERS:
-        return not (cmd == 'sort' and any(flag_name(a) in ('-o', '--output') or a.startswith('-o') for a in args))
+        return safe_filter(cmd, args, cwd, root)
     if cmd in ('python3', 'python'):
         rest = [a for a in args if a != '-I']
         return len(rest) == 2 and rest[0] == '-c' and safe_python(rest[1])
     if cmd == 'glab':
         positional, i = [], 0
         while i < len(args):
-            if args[i] in ('-R', '--repo', '--hostname'):
-                i += 2
+            host = option_value(args, i, ('--hostname',))
+            repo = option_value(args, i, ('-R', '--repo'))
+            if host:
+                if host[0] != GITLAB_HOST:
+                    return False
+                i = host[1]
+                continue
+            if repo:
+                if not GLAB_REPO.match(repo[0]):
+                    return False
+                i = repo[1]
                 continue
             if not args[i].startswith('-'):
+                if '://' in args[i]:
+                    return False  # a full URL can name any host
                 positional.append(args[i])
             i += 1
         if positional[:1] == ['api']:
@@ -124,7 +219,7 @@ def safe_segment(words):
     if cmd == 'git':
         i = 0
         while i < len(args) and args[i].startswith('-'):
-            if args[i] != '-C':
+            if args[i] != '-C' or i + 1 >= len(args) or resolve(args[i + 1], cwd, root) is None:
                 return False
             i += 2
         if i >= len(args) or args[i] not in GIT_READS:
@@ -149,7 +244,7 @@ def safe_segment(words):
     return False
 
 
-def approve(command):
+def approve(command, cwd=None):
     if any(text in command for text in DANGEROUS_TEXT):
         return False
     stripped = QUIET_REDIRECTS.sub(' ', command)
@@ -170,7 +265,13 @@ def approve(command):
             segment.append(token)
     segments.append(segment)
     segments = [s for s in segments if s]
-    return bool(segments) and all(safe_segment(s) for s in segments)
+    start = os.path.realpath(cwd or os.getcwd())
+    # The workspace is the project dir; fall back to where the command runs.
+    root = os.path.realpath(os.environ.get('CLAUDE_PROJECT_DIR') or start)
+    if start != root and not start.startswith(root.rstrip(os.sep) + os.sep):
+        root = start
+    state = {'cwd': start, 'root': root}
+    return bool(segments) and all(safe_segment(s, state) for s in segments)
 
 
 def main():
@@ -180,7 +281,7 @@ def main():
         command = tool_input.get('command')
         if event.get('tool_name', 'Bash') != 'Bash' or not isinstance(command, str):
             return 0
-        if not approve(command):
+        if not approve(command, event.get('cwd')):
             return 0
     except (ValueError, TypeError, AttributeError):
         return 0
