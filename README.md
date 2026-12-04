@@ -52,7 +52,7 @@ My writing-voice skill (`write-like-abhisek`) isn't in this repo. It's personal,
 
 ## Drupal workspaces (drupal, drupal-contrib)
 
-The plugins hold the skills and agents. The npx installer still sets up what a plugin can't: permissions, the git guard hook, the `CLAUDE.md` block with the site table, the drupalorg-cli MCP config, and everything for Codex.
+The plugins hold the skills and agents. The npx installer adds workspace instructions, a shared site table, permissions, command hooks, drupalorg-cli MCP config, and everything for Codex.
 
 Once per laptop, install both plugins and turn them off everywhere:
 
@@ -72,12 +72,12 @@ npx github:abhisekmazumdar/somu-kit --plugins
 
 `--scope local` writes to the git-ignored `.claude/settings.local.json`. `--plugins` removes the copied skills and agents and approves the plugins' scripts. The setting is remembered, so later runs need no flag. `--no-plugins` goes back to copies.
 
-Codex, or no plugins: `npx github:abhisekmazumdar/somu-kit --target both` copies the skills and agents into the workspace. Details: [drupal-contrib/README.md](drupal-contrib/README.md).
+Use `--target codex` for Codex only. Use `--target both --plugins` for Claude Code plugins and Codex copies, or `--target both --no-plugins` for copies in both clients. `--target both` on its own keeps the workspace's previous Claude Code mode. See the [contribution toolkit README](drupal-contrib/README.md) for the full setup.
 
 ## Editing
 
 1. Edit `<layer>/skills/<skill>/SKILL.md`.
-2. `claude plugin validate .` and `node --test tests/*.test.js installer/tests/*.test.js`.
+2. Run `npm ci` in a fresh clone, then `claude plugin validate .` and `node --test tests/*.test.js installer/tests/*.test.js`.
 3. Push. There's no `version` field, so every commit is an update. Laptops pick it up on the next auto-update, or `/plugin marketplace update somu-kit`. Copy-mode workspaces: re-run the npx command.
 
 To test local changes before pushing: `claude --plugin-dir ./core --plugin-dir ./drupal --plugin-dir ./drupal-contrib`.

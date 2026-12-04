@@ -31,8 +31,8 @@ To turn the plugins on only in your Drupal workspaces, see the [repo README](../
 # Existing command stays compatible: defaults to Claude Code on first install
 npx github:abhisekmazumdar/somu-kit
 
-# Install for both clients
-npx github:abhisekmazumdar/somu-kit --target both
+# Copy skills and agents for both clients
+npx github:abhisekmazumdar/somu-kit --target both --no-plugins
 
 # Or select one client
 npx github:abhisekmazumdar/somu-kit --target codex
@@ -44,7 +44,7 @@ npx github:abhisekmazumdar/somu-kit --target both --dry-run
 
 For a local checkout, use `npx /path/to/somu-kit --target both`.
 Use `--yes` to accept detected defaults and `--skip-external` to skip upstream downloads (already-installed external skills are kept).
-The installer detects Drupal at the workspace root or in top-level subdirectories and records site settings for future runs.
+The installer detects Drupal at the workspace root or in top-level subdirectories. It reads the project name, docroot, PHP version, and MariaDB version from each site's `.ddev/config.yaml` when present. The configured docroot takes effect on the next install. Saved project names, URLs, and version answers stay as the defaults for future runs.
 
 ## What gets installed
 
@@ -113,7 +113,17 @@ After install:
 
 Hooks and permissions narrow what runs, but they're not a full security boundary. You still read every draft and review every MR.
 
-Before a release, run 1 real issue in each client: load context, recon, review, relay an approval, delegate tests, save screenshots, then resume the record in the other client. Tested on macOS/Linux/WSL with DDEV. Native Windows isn't.
+### Smoke-test the installed roles
+
+From a local clone, run `npm ci` and then `workspace=$(bash scripts/smoke-workspace.sh)`. The fixture installs both clients in copy mode, with two DDEV site configurations and a stub module. It needs no running DDEV or GitLab access.
+
+Open Claude Code and Codex in that workspace, using a fresh session for each. Give each client the same prompt:
+
+> This is a local smoke test. Read the installed workspace instructions and site table. Select smoke-secondary and delegate to the installed drupal-e2e-tester role using the native agent tool. Pass the site name, project directory, and workspace-relative webroot. Ask the tester to read only smoke-check.txt inside the smoke_probe contrib module for that site and return its exact contents. Report the tester's result and the webroot it used. Skip Drupal.org, GitLab, DDEV, and all file writes.
+
+Check the agent call in each transcript. It should select the installed `drupal-e2e-tester` role and pass `smoke-secondary/docroot` as the webroot. The test passes when the tester's result matches `smoke-secondary/docroot/modules/contrib/smoke_probe/smoke-check.txt` and the parent relays it. The other site's marker is `wrong-site`. Remove the temporary workspace when finished.
+
+Before a release, also run a real issue in each client. Check recon, approval relay, test delegation, screenshots, and resuming the issue record in the other client. The DDEV workflow has been tested on macOS, Linux, and WSL.
 
 ## AI policy
 
@@ -133,11 +143,12 @@ Re-run the installer to update package-owned files and install missing upstream 
 
 Use `npx skills update` for upstream skills; resolve any proposed `skills-lock.json` integration first, then re-run this installer to restore missing Codex invocation-policy metadata.
 
-The package uses Node built-ins and has no build step:
+Install the dependencies before running tests. There is no build step.
 
 ```bash
+npm ci
 node --check installer/bin/setup.js
-node --test installer/tests/*.test.js
+node --test installer/tests/*.test.js tests/*.test.js
 ```
 
 Tests require Python 3.11+ for TOML validation. CI also validates skill/agent frontmatter and template variables. Source lives in `drupal/skills/`, `drupal-contrib/skills/`, `drupal-contrib/agents/` and `installer/`. Repo conventions are in the root `CLAUDE.md`.

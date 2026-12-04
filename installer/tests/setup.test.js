@@ -72,6 +72,45 @@ test('dry run changes nothing and does not download external skills', t => {
   assert.match(result.stdout, /Preview only/);
 });
 
+test('detects custom and empty docroots plus version strings from DDEV YAML', t => {
+  const cwd = workspace(t);
+  put(cwd, 'cms/.ddev/config.yaml', [
+    'name: "cms-demo" # project name',
+    'type: drupal11',
+    'docroot: "docroot/"',
+    'php_version: "8.3"',
+    'database:',
+    '  type: mariadb',
+    '  version: 10.10',
+    '',
+  ].join('\n'));
+  put(cwd, 'legacy/.ddev/config.yaml', 'name: legacy-demo\ntype: drupal10\ndocroot: ""\n');
+  setup(cwd, '--target', 'both');
+  const { sites } = JSON.parse(read(cwd, '.drupal-contrib/install.json')).vars;
+  assert.equal(sites.cms.drupalWebroot, 'cms/docroot');
+  assert.equal(sites.cms.phpVersion, '8.3');
+  assert.equal(sites.cms.mariadbVersion, '10.10');
+  assert.equal(sites.legacy.drupalWebroot, 'legacy');
+  const context = read(cwd, '.drupal-contrib/context.md');
+  assert.match(context, /cms-demo \| https:\/\/cms-demo\.ddev\.site \| cms\/docroot\/ \| 8\.3 \| 10\.10/);
+});
+
+test('refreshes a previously guessed DDEV docroot and keeps saved answers', t => {
+  const cwd = workspace(t);
+  fs.mkdirSync(path.join(cwd, 'web'));
+  setup(cwd);
+  const file = '.drupal-contrib/install.json';
+  const state = JSON.parse(read(cwd, file));
+  const name = state.vars.defaultSite;
+  const saved = { ddevProject: 'custom-name', siteUrl: 'https://custom.example', phpVersion: '8.2', mariadbVersion: '10.6' };
+  Object.assign(state.vars.sites[name], saved);
+  put(cwd, file, JSON.stringify(state));
+  put(cwd, '.ddev/config.yaml', 'name: new-name\ntype: drupal11\ndocroot: ""\nphp_version: 8.3\ndatabase: {type: mariadb, version: "10.11"}\n');
+  setup(cwd);
+  const site = JSON.parse(read(cwd, file)).vars.sites[name];
+  assert.deepEqual(site, { ...saved, drupalPath: '', drupalWebroot: '.', drupalSubdir: '.' });
+});
+
 test('migrates legacy single-site answers and can add Codex later', t => {
   const cwd = workspace(t);
   fs.mkdirSync(path.join(cwd, 'web'));

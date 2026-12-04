@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { execSync } = require('child_process');
+const { parse } = require('yaml');
 const { installExternal } = require('./external-skills');
 const { applyLocal } = require('./local-setup');
 const { options, readState, localOverrides, writer, installTargets, symlinkAncestor } = require('./install');
@@ -24,7 +25,8 @@ const cli = options(process.argv.slice(2));
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-function isDrupalRoot(dir) {
+function isDrupalRoot(dir, ddev) {
+  if (typeof ddev.type === 'string' && /^drupal\d*$/.test(ddev.type)) return true;
   if (fs.existsSync(path.join(dir, 'web'))) return true;
   const composerPath = path.join(dir, 'composer.json');
   if (fs.existsSync(composerPath)) {
@@ -48,7 +50,9 @@ function findAllDrupalSubdirs(dir) {
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
-      if (isDrupalRoot(path.join(dir, entry.name))) found.push(entry.name);
+      const siteDir = path.join(dir, entry.name);
+      const ddev = readDdevConfig(siteDir);
+      if (isDrupalRoot(siteDir, ddev)) found.push({ name: entry.name, subdir: entry.name, ddev });
     }
   } catch (_) {}
   return found;
@@ -79,7 +83,7 @@ function normalizeLock(raw) {
           phpVersion: raw.PHP_VERSION,
           mariadbVersion: raw.MARIADB_VERSION,
           drupalPath: raw.DRUPAL_PATH || '',
-          drupalWebroot: raw.DRUPAL_WEBROOT || 'web',
+          drupalWebroot: raw.DRUPAL_WEBROOT,
           drupalSubdir: subdir,
         },
       },
@@ -90,14 +94,17 @@ function normalizeLock(raw) {
   return { sites: {}, defaultSite: null };
 }
 
-function readDdevProjectName(drupalDir) {
+function readDdevConfig(drupalDir) {
+  const configPath = path.join(drupalDir, '.ddev', 'config.yaml');
   try {
-    const configPath = path.join(drupalDir, '.ddev', 'config.yaml');
-    const content = fs.readFileSync(configPath, 'utf8');
-    const match = content.match(/^name:\s*(.+)$/m);
-    return match ? match[1].trim() : null;
-  } catch (_) {
-    return null;
+    // Keep version scalars as strings, including unquoted values like 10.10.
+    const config = parse(fs.readFileSync(configPath, 'utf8'), { schema: 'failsafe' });
+    if (config == null || config === '') return {};
+    if (typeof config !== 'object' || Array.isArray(config)) throw new Error('Expected a DDEV configuration mapping');
+    return config;
+  } catch (err) {
+    if (err.code !== 'ENOENT') console.warn(`Warning: could not read DDEV settings from ${configPath}; using installer defaults where needed.`);
+    return {};
   }
 }
 
@@ -152,11 +159,12 @@ async function main() {
   // (or the workspace's own basename when Drupal is at the root), never a
   // separately-chosen alias.
   let siteDirs;
-  if (isDrupalRoot(CWD)) {
+  const rootDdev = readDdevConfig(CWD);
+  if (isDrupalRoot(CWD, rootDdev)) {
     // Toolchain is being set up from inside a Drupal codebase itself (e.g.
     // `cd drupal11 && npx drupal-claude-skills`) — a single site, no
     // sibling subdirs to scan.
-    siteDirs = [{ name: path.basename(CWD), subdir: '.' }];
+    siteDirs = [{ name: path.basename(CWD), subdir: '.', ddev: rootDdev }];
     console.log('Drupal project detected at current directory.\n');
   } else {
     const detected = findAllDrupalSubdirs(CWD);
@@ -166,37 +174,39 @@ async function main() {
       const answer = await ask(rl, `Where is your Drupal project? [${defaultSubdir}]: `);
       const subdir = answer || defaultSubdir;
       const name = (subdir === '.' || subdir === '') ? path.basename(CWD) : subdir.replace(/\/$/, '');
-      siteDirs = [{ name, subdir }];
+      siteDirs = [{ name, subdir, ddev: subdir === '.' ? rootDdev : readDdevConfig(path.resolve(CWD, subdir)) }];
       console.log('');
-    } else if (detected.length === 1) {
-      siteDirs = [{ name: detected[0], subdir: detected[0] }];
-      console.log(`Drupal project detected at ./${detected[0]}\n`);
     } else {
-      console.log(`Found ${detected.length} Drupal projects: ${detected.join(', ')}\n`);
-      siteDirs = detected.map(d => ({ name: d, subdir: d }));
+      siteDirs = detected;
+      const names = detected.map(({ name }) => name);
+      if (names.length === 1) console.log(`Drupal project detected at ./${names[0]}\n`);
+      else console.log(`Found ${names.length} Drupal projects: ${names.join(', ')}\n`);
     }
   }
 
   // ── Step 2: DDEV + site details, one pass per detected site ───────────────
   const sites = {};
-  for (const { name, subdir } of siteDirs) {
+  for (const { name, subdir, ddev } of siteDirs) {
     const drupalPath = (subdir === '.' || subdir === '') ? '' : subdir.replace(/\/$/, '') + '/';
-    const drupalWebroot = drupalPath + 'web';
-    const drupalAbsDir = subdir === '.' ? CWD : path.join(CWD, subdir);
     const existing = lock.sites[name] || {};
+    const drupalWebroot = typeof ddev.docroot === 'string'
+      ? path.posix.join(drupalPath, ddev.docroot).replace(/\/$/, '') || '.'
+      : existing.drupalWebroot || drupalPath + 'web';
 
     if (siteDirs.length > 1) console.log(`--- Site: ${name} ---`);
 
-    const detectedProject = readDdevProjectName(drupalAbsDir) || path.basename(drupalAbsDir);
-    const defaultProject = existing.ddevProject || detectedProject;
+    const defaultProject = existing.ddevProject || ddev.name || path.basename(path.resolve(CWD, subdir));
     // Always prompt (ask() itself no-ops to '' under --yes/--dry-run/non-TTY)
     // so a re-run can still change a previously recorded value — an existing
     // value is only the *default* answer, not a value that skips the prompt.
     const projectName = await ask(rl, `DDEV project name [${defaultProject}]: `) || defaultProject;
     const defaultUrl = existing.siteUrl || `https://${projectName}.ddev.site`;
     const siteUrl = await ask(rl, `Site URL [${defaultUrl}]: `) || defaultUrl;
-    const phpVersion = await ask(rl, `PHP version [${existing.phpVersion || '8.4'}]: `) || existing.phpVersion || '8.4';
-    const mariadbVersion = await ask(rl, `MariaDB version [${existing.mariadbVersion || '11.8'}]: `) || existing.mariadbVersion || '11.8';
+    const defaultPhp = existing.phpVersion || ddev.php_version || '8.4';
+    const detectedMariaDB = ddev.database?.type === 'mariadb' ? ddev.database.version : ddev.mariadb_version;
+    const defaultMariaDB = existing.mariadbVersion || detectedMariaDB || '11.8';
+    const phpVersion = await ask(rl, `PHP version [${defaultPhp}]: `) || defaultPhp;
+    const mariadbVersion = await ask(rl, `MariaDB version [${defaultMariaDB}]: `) || defaultMariaDB;
 
     sites[name] = { ddevProject: projectName, siteUrl, phpVersion, mariadbVersion, drupalPath, drupalWebroot, drupalSubdir: subdir };
     console.log('');

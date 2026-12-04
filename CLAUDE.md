@@ -55,10 +55,10 @@ Short paths below: `bin/`, `templates/` and `tests/` are under `installer/`. `sk
 
 ## Common commands
 
-No build step, no `npm run` scripts. CI (`.github/workflows/ci.yml`) runs these; run the same after touching `bin/`, `skills/`, `agents/`, or `templates/`:
+No build step, no `npm run` scripts. Install dependencies with `npm ci` before running the checks. CI (`.github/workflows/ci.yml`) runs these; run the same after touching `bin/`, `skills/`, `agents/`, or `templates/`:
 
 ```bash
-node --check installer/bin/*.js
+for f in installer/bin/*.js; do node --check "$f"; done
 node --test installer/tests/*.test.js tests/*.test.js
 claude plugin validate .
 grep -rn "{{" drupal/skills drupal-contrib/skills drupal-contrib/agents   # must be empty — {{VAR}} only belongs in templates/
@@ -77,7 +77,7 @@ Skills and agents are copied verbatim — never `{{VAR}}`. They reference projec
 
 ### Multi-site support
 
-A workspace can hold more than one Drupal install. `bin/setup.js` detects every top-level Drupal root, names each a **site**, marks one **default**, and renders the result into `CLAUDE.md`'s `## Local environments` table via a `{{SITES_TABLE}}` var assembled in JS (the template substitution can't loop). The lockfile (`.claude/claude-skills.lock.json`) stores `{ sites: {...}, defaultSite }`; older single-site lockfiles migrate automatically, no re-prompting.
+A workspace can hold more than one Drupal install. `bin/setup.js` detects Drupal at the workspace root or in top-level subdirectories, names each a **site**, marks one **default**, and renders the result into `.drupal-contrib/context.md` via `{{SITES_TABLE}}`. The installer reads each site's `.ddev/config.yaml` for its docroot and defaults. `.drupal-contrib/install.json` stores the site map and default. The installer imports the legacy `.claude/claude-skills.lock.json` when the current lockfile is missing.
 
 Site selection happens exactly **once** — `drupal-issue-start` Phase 0.5, matching the user's wording against the table (falling back to Default). `<site>`/`<webroot>`/`<drupal-path>`/DDEV project/site URL flow downstream unchanged through `drupal-repo-setup`, `drupal-issue-agent`, `drupal-e2e-tester`, `drupal-issue-catchup` — none of them re-resolve or re-prompt. Most skills below that point (`drupal-clone-contrib`, `drupal-issue-reroll`, `drupal-coding-standards`, etc.) need no site-awareness at all; they just operate on whatever module dir they're handed. One exception: DDEV has no `-C`/`--project` flag, so any `ddev` command must run with cwd inside that site's root — noted once per agent that shells out to `ddev`, not repeated per call site.
 
@@ -207,16 +207,16 @@ npx /path/to/this/repo
 
 Then verify:
 - No `{{VAR}}` in installed skills/agents: `grep -r "{{" .claude/skills/ .claude/agents/`
-- Lockfile written: `cat .claude/claude-skills.lock.json`
-- MCP servers present: `grep -A5 mcpServers .claude/settings.json`
+- Lockfile and site table: `.drupal-contrib/install.json` and `.drupal-contrib/context.md`
+- Project MCP config: `.mcp.json` for Claude Code and `.codex/config.toml` for Codex
 
-Re-running is non-interactive once the lockfile exists.
+Use `--yes` for a non-interactive run. For a two-client handoff check, follow the [smoke test](drupal-contrib/README.md#smoke-test-the-installed-roles).
 
 ---
 
 ## MCP servers
 
-`templates/settings.json.template` configures one:
+`templates/mcp.json.template` and `templates/codex/config.toml.template` configure one:
 
 | Server | Binary | Purpose |
 |---|---|---|

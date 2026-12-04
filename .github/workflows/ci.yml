@@ -20,6 +20,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install installer dependencies
+        run: npm ci
+
       - name: Syntax check
         run: |
           for f in installer/bin/*.js; do node --check "$f"; done
