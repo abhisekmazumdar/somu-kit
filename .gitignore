@@ -2,3 +2,7 @@
 research_notes/
 reports/
 node_modules/
+
+# Eval runs: local results, may hold private session data
+*/evals/results/
+evals/results/

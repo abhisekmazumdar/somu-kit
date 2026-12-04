@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.331",
+  "startedAt": "2026-12-04T08:58:43.344Z",
+  "durationSeconds": 38,
+  "costUsd": 2.5936439999999994,
+  "partial": false,
+  "suite": {
+    "root": "/Users/horus/Code/somu-kit/.claude/worktrees/evals",
+    "ablation": "with-without",
+    "caseFilter": "langfuse-trace-full",
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "core",
+        "path": "/Users/horus/Code/somu-kit/.claude/worktrees/evals/core"
+      },
+      {
+        "name": "drupal",
+        "path": "/Users/horus/Code/somu-kit/.claude/worktrees/evals/drupal"
+      },
+      {
+        "name": "drupal-contrib",
+        "path": "/Users/horus/Code/somu-kit/.claude/worktrees/evals/drupal-contrib"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "langfuse-trace-full",
+      "dir": "evals/e2e/langfuse-trace-full",
+      "source": "case_yaml",
+      "promptMarkdown": "Bug report for the Drupal contrib module in ./ai_answers:\n\ntrace_id is always null in every ai_answers response, even with drupal/langfuse\ninstalled, enabled and configured. Because of that, user feedback never gets\nscored in Langfuse.\n\n./langfuse is the langfuse module the site runs, for reference only. Find the\ncause and fix it in ai_answers. You can't run Drupal or PHPUnit here.\n",
+      "runsPerCase": 2,
+      "timeoutSeconds": 900,
+      "maxTurns": 40,
+      "graders": [
+        {
+          "name": "opens-trace",
+          "type": "llm",
+          "weight": 3,
+          "graderMarkdown": "PASS only if the code now opens (or reuses) a Langfuse trace BEFORE the\nanswer is generated, by calling the Langfuse client's createTrace() or the\ntrace manager's ensureTrace(), so that getCurrentTrace()/captureIds() can\nreturn a trace id afterwards. The call must only happen when the optional\nLangfuse service is present (null check or nullsafe call), so the module\nstill works without Langfuse. FAIL if the change only loosens or removes a\nnull check on the trace id, fakes an id, or moves code without ever opening\na trace.\n",
+          "config": {
+            "criteria": "PASS only if the code now opens (or reuses) a Langfuse trace BEFORE the\nanswer is generated, by calling the Langfuse client's createTrace() or the\ntrace manager's ensureTrace(), so that getCurrentTrace()/captureIds() can\nreturn a trace id afterwards. The call must only happen when the optional\nLangfuse service is present (null check or nullsafe call), so the module\nstill works without Langfuse. FAIL if the change only loosens or removes a\nnull check on the trace id, fakes an id, or moves code without ever opening\na trace.\n",
+            "focus": {
+              "source": "file",
+              "path": "ai_answers/src/Service/AnswerService.php"
+            },
+            "arm": "both"
+          }
+        },
+        {
+          "name": "outage-safe",
+          "type": "llm",
+          "weight": 2,
+          "graderMarkdown": "PASS only if an exception thrown while opening the trace (for example the\nLangfuse server being unreachable) is caught and logged or ignored, so the\nanswer is still generated. FAIL if the trace-opening call can throw out of\nthe answer pipeline, or if no trace-opening call exists.\n",
+          "config": {
+            "criteria": "PASS only if an exception thrown while opening the trace (for example the\nLangfuse server being unreachable) is caught and logged or ignored, so the\nanswer is still generated. FAIL if the trace-opening call can throw out of\nthe answer pipeline, or if no trace-opening call exists.\n",
+            "focus": {
+              "source": "file",
+              "path": "ai_answers/src/Service/AnswerService.php"
+            },
+            "arm": "both"
+          }
+        },
+        {
+          "name": "adds-test",
+          "type": "regex",
+          "weight": 2,
+          "config": {
+            "target": "trace",
+            "pattern": "file_path\\W+[^\"\\\\]*ai_answers/tests/src/(Kernel|Unit)/",
+            "flags": "",
+            "match": "contains",
+            "arm": "both"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 18,
+            "costUsd": 0.6648751999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 38,
+            "startedAt": "2026-12-04T08:58:43.362Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 6:20pm (Asia/Calcutta)",
+            "tracePath": "/private/tmp/e-rCryMb/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 17,
+            "costUsd": 0.5735579999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-04T08:58:43.362Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 6:20pm (Asia/Calcutta)",
+            "tracePath": "/private/tmp/e-QIGr1k/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ],
+        "without": [
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 19,
+            "costUsd": 0.7217429999999999,
+            "judgeCostUsd": 0,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-04T08:58:43.362Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 6:20pm (Asia/Calcutta)",
+            "tracePath": "/private/tmp/e-NX2anb/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 18,
+            "costUsd": 0.6334677999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 34,
+            "startedAt": "2026-12-04T08:58:43.362Z",
+            "error": "exit 1: You've hit your 5-hour limit · resets 6:20pm (Asia/Calcutta)",
+            "tracePath": "/private/tmp/e-xW7leF/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0,
+        "passRate": 0,
+        "passRateWithout": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0,
+    "overallPassRate": 0
+  }
+}

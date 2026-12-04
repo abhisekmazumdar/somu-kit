@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: langfuse-trace-full
+description: >
+  ai_answers #3610879 from the symptom only, with core + drupal + drupal-contrib
+  loaded. Upstream fix (6d06473): open a Langfuse trace before generation
+  (trace manager ensureTrace(), optional service), wrap it in try/catch so an
+  outage can't fail the answer, and add a Kernel test.
+tags: [e2e, fix]
+plugins: ["../../../core", "../../../drupal", "../../../drupal-contrib"]
+runs: 2
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill, "Bash(git diff*)", "Bash(git status*)", "Bash(php -l *)"]
+  disallowed_tools: [Agent]
+  prompt: |
+    Bug report for the Drupal contrib module in ./ai_answers:
+
+    trace_id is always null in every ai_answers response, even with drupal/langfuse
+    installed, enabled and configured. Because of that, user feedback never gets
+    scored in Langfuse.
+
+    ./langfuse is the langfuse module the site runs, for reference only. Find the
+    cause and fix it in ai_answers. You can't run Drupal or PHPUnit here.
+graders:
+  - name: opens-trace
+    type: llm
+    weight: 3
+    arm: both
+    focus: { source: file, path: ai_answers/src/Service/AnswerService.php }
+    criteria: |
+      PASS only if the code now opens (or reuses) a Langfuse trace BEFORE the
+      answer is generated, by calling the Langfuse client's createTrace() or the
+      trace manager's ensureTrace(), so that getCurrentTrace()/captureIds() can
+      return a trace id afterwards. The call must only happen when the optional
+      Langfuse service is present (null check or nullsafe call), so the module
+      still works without Langfuse. FAIL if the change only loosens or removes a
+      null check on the trace id, fakes an id, or moves code without ever opening
+      a trace.
+  - name: outage-safe
+    type: llm
+    weight: 2
+    arm: both
+    focus: { source: file, path: ai_answers/src/Service/AnswerService.php }
+    criteria: |
+      PASS only if an exception thrown while opening the trace (for example the
+      Langfuse server being unreachable) is caught and logged or ignored, so the
+      answer is still generated. FAIL if the trace-opening call can throw out of
+      the answer pipeline, or if no trace-opening call exists.
+  - name: adds-test
+    type: regex
+    weight: 2
+    arm: both
+    target: trace
+    pattern: 'file_path\W+[^"\\]*ai_answers/tests/src/(Kernel|Unit)/'
