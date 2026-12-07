@@ -232,8 +232,11 @@ test('plugin mode leaves skills and agents to the plugins and approves their cac
   setup(cwd, '--target', 'claude-code');
   put(cwd, '.claude/skills/my-own/SKILL.md', 'mine');
   const configDir = path.join(cwd, 'claude-config');
+  const home = path.join(cwd, 'home');
+  fs.mkdirSync(path.join(home, '.claude-work/plugins/marketplaces/somu-kit'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.claude-old/plugins'), { recursive: true });
   const run = (...args) => {
-    const result = spawnSync(process.execPath, [src('bin/setup.js'), '--yes', '--skip-external', ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, DRUPAL_CONTRIB_LOCAL: path.join(cwd, '.no-local.json') } });
+    const result = spawnSync(process.execPath, [src('bin/setup.js'), '--yes', '--skip-external', ...args], { cwd, encoding: 'utf8', timeout: 15000, env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: configDir, DRUPAL_CONTRIB_LOCAL: path.join(cwd, '.no-local.json') } });
     assert.equal(result.status, 0, result.stderr + result.stdout);
   };
   run('--plugins');
@@ -246,6 +249,11 @@ test('plugin mode leaves skills and agents to the plugins and approves their cac
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/create_mr.py *)`));
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/watch_pipeline.py *)`));
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal/*/skills/drupal-coding-standards/ci_lint.py *)`));
+  // Every account that may open the workspace, not only the installer's own.
+  for (const dir of [path.join(home, '.claude'), path.join(home, '.claude-work')]) {
+    assert.ok(allow.includes(`Bash(python3 ${dir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/check_text.py *)`), dir);
+  }
+  assert.ok(!allow.some(rule => rule.includes('.claude-old')), 'a config dir without somu-kit gets no rules');
   assert.equal(JSON.parse(read(cwd, '.drupal-contrib/install.json')).plugins, true);
   run();
   assert.ok(!fs.existsSync(path.join(cwd, '.claude/skills/drupal-gitlab')), 'plugin mode is remembered');

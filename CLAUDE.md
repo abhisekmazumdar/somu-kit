@@ -45,7 +45,7 @@ A skill or agent names a file in its own plugin as `${CLAUDE_PLUGIN_ROOT}/skills
 
 - Never point into another plugin: plugins live in separate cache folders. Use the other layer's skill by name (agents preload it with `skills:`, which works across plugins).
 - Write `python3 ${CLAUDE_PLUGIN_ROOT}/skills/x/y.py` unquoted. A quoted path never matches a `Bash(python3 path *)` rule.
-- Plugin mode approves scripts with `pluginRules()`: each `Bash(python3 .claude/skills/<skill>/<script> *)` rule in `settings.json.template` gets a twin for `<config>/plugins/cache/somu-kit/<plugin>/*/skills/...` (the cache path holds the version). A skill's own `allowed-tools` only works in the main session, not in an agent that preloads it.
+- Plugin mode approves scripts with `pluginRules()`: each `Bash(python3 .claude/skills/<skill>/<script> *)` rule in `settings.json.template` gets a twin for `<config>/plugins/cache/somu-kit/<plugin>/*/skills/...` (the cache path holds the version), one per config dir from `pluginConfigDirs()`: `CLAUDE_CONFIG_DIR`, `~/.claude`, and every other `~/.claude*` dir with the somu-kit marketplace, since another account may open the workspace. A skill's own `allowed-tools` only works in the main session, not in an agent that preloads it.
 - `agents/` holds only agent files. The plugin loader reads every `.md` under it as an agent, so reference files live in a skill's `references/`.
 - In plugin mode agents are `drupal-contrib:<name>`. A bare agent name is rejected; bare skill names and slash commands work.
 

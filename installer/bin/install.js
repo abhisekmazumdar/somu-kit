@@ -344,16 +344,35 @@ function localPaths(skillsRoot) {
 }
 
 // Plugin mode: scripts run from Claude Code's plugin cache, whose path holds
-// the version. Each `.claude/skills/<skill>/<script>` rule gets a twin that
-// matches any cached version of the plugin that ships <skill>.
-function pluginRules(rules, skillPlugin, configDir) {
+// the version. Each `.claude/skills/<skill>/<script>` rule gets a twin per
+// config dir that matches any cached version of the plugin that ships <skill>.
+function pluginRules(rules, skillPlugin, configDirs) {
   const out = [];
   for (const rule of rules) {
     out.push(rule);
     const m = rule.match(/^Bash\(python3 \.claude\/skills\/([a-z0-9-]+)\/(.+)\)$/);
-    if (m && skillPlugin[m[1]]) out.push(`Bash(python3 ${configDir}/plugins/cache/somu-kit/${skillPlugin[m[1]]}/*/skills/${m[1]}/${m[2]})`);
+    if (m && skillPlugin[m[1]]) {
+      for (const dir of configDirs) out.push(`Bash(python3 ${dir}/plugins/cache/somu-kit/${skillPlugin[m[1]]}/*/skills/${m[1]}/${m[2]})`);
+    }
   }
   return out;
+}
+
+// Every Claude Code config dir whose sessions may load the plugins in this
+// workspace: CLAUDE_CONFIG_DIR as set now, the default ~/.claude, and any
+// other ~/.claude* dir (a second account, e.g. ~/.claude-work) that has the
+// somu-kit marketplace. The workspace is shared; the installer's own
+// environment says nothing about which account opens it later.
+function pluginConfigDirs(home = os.homedir(), env = process.env) {
+  const dirs = [env.CLAUDE_CONFIG_DIR, path.join(home, '.claude')].filter(Boolean);
+  let entries = [];
+  try { entries = fs.readdirSync(home, { withFileTypes: true }); } catch { /* no home: defaults only */ }
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    const dir = path.join(home, entry.name);
+    if (entry.isDirectory() && entry.name.startsWith('.claude')
+        && fs.existsSync(path.join(dir, 'plugins', 'marketplaces', 'somu-kit'))) dirs.push(dir);
+  }
+  return [...new Set(dirs.map(dir => path.resolve(dir)))];
 }
 
 function installTargets({ cwd, packageRoot, skillSources, agentsDir, targets, output, render, vars, externalSkills = [], plugins = false }) {
@@ -404,8 +423,8 @@ function installTargets({ cwd, packageRoot, skillSources, agentsDir, targets, ou
       if (asPlugin) {
         const skillPlugin = Object.fromEntries([].concat(skillSources).flatMap(root => fs.readdirSync(root)
           .map(name => [name, path.basename(path.dirname(root))])));
-        const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-        for (const tier of ['allow', 'ask']) settings.permissions[tier] = pluginRules(settings.permissions[tier], skillPlugin, configDir);
+        const configDirs = pluginConfigDirs();
+        for (const tier of ['allow', 'ask']) settings.permissions[tier] = pluginRules(settings.permissions[tier], skillPlugin, configDirs);
       }
       output.write('.claude/settings.json', JSON.stringify(settings, null, 2) + '\n');
       const mcp = JSON.parse(fs.readFileSync(path.join(packageRoot, 'templates/mcp.json.template'), 'utf8'));
@@ -430,4 +449,4 @@ function installTargets({ cwd, packageRoot, skillSources, agentsDir, targets, ou
   }
 }
 
-module.exports = { options, readState, localOverrides, writer, installTargets, agentToml, symlinkAncestor, localPaths, pluginRules };
+module.exports = { options, readState, localOverrides, writer, installTargets, agentToml, symlinkAncestor, localPaths, pluginRules, pluginConfigDirs };
