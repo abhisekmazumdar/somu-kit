@@ -12,7 +12,7 @@ The entry point for any contribution task is **`/drupal-issue-start <url>`** —
 
 ## Global Rule — Report Before Acting
 
-`/drupal-issue-start` stops once: a readiness checklist and the steps it will take. The human's go covers that whole run — review, fixes, reroll, Composer installs it listed, commit, push to the issue fork, and opening or updating the MR — with no further stops. The human reviews the code in the MR. Work outside that scope needs a new go. Never answer a delegated agent's pause for the human. Never post in the human's name: comment drafts go to `issues/<nid>/drafts/`.
+`/drupal-issue-start` stops once: a readiness checklist and the steps it will take. The human's go covers that whole run — review, fixes, a reroll only if the branch conflicts (or CI fails on a stale branch, or a maintainer asked), Composer installs it listed, commit, push to the issue fork, and opening or updating the MR as a **Draft** — with no further stops. The human reads the code and the MR description, rewords it, and marks the MR ready; an agent never does. No AI-written code goes into another contributor's MR without their consent: offer the fixes in a comment draft. Drupal core follows `core/AGENTS.md`: changes stop staged, the human writes the commit message and MR text. Never `@`-mention, assign or add reviewers unless the human named them. Work outside that scope needs a new go. Never answer a delegated agent's pause for the human. Never post in the human's name: comment drafts go to `issues/<nid>/drafts/`.
 
 ## Runtime conventions
 
@@ -205,7 +205,7 @@ Skills live under `<skills-root>`, or in the `drupal` and `drupal-contrib` plugi
 - `drupalorg-writing` — draft and save comments to `issues/<nid>/drafts/` (HTML for Drupal.org, GFM for GitLab)
 
 ### Other key skills
-- `drupal-issue-reroll` — rebase a branch on latest upstream, run checks, force-push
+- `drupal-issue-reroll` — rebase a branch that conflicts with upstream, run checks, force-push (behind alone isn't a reason)
 - `drupal-coding-standards` — PHPCS/PHPCBF via ddev with automatic module config detection
 - `drupalorg-cli` — reference stub; run `drupalorg skill:get drupalorg-cli` before using any `drupalorg` command; pulled from `mglaman/drupalorg-cli` at setup time (not part of this package — update with `npx skills update`)
 - `ddev-expert` — ddev environment management, troubleshooting, container commands

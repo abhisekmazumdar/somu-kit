@@ -105,3 +105,7 @@ scripts/sync-to-project.sh <plugin>/<skill> <path-to-project-repo>
 ## Credits
 
 See [CREDITS.md](CREDITS.md).
+
+## License
+
+`core`, `drupal` and the installer: MIT ([LICENSE](LICENSE)). `drupal-contrib`: GPL-2.0-or-later ([drupal-contrib/LICENSE.txt](drupal-contrib/LICENSE.txt)), because it adapts GPL text from AI Best Practices for Drupal.

@@ -1,7 +1,7 @@
 ---
 name: drupal-issue-reroll
 description: >
-  Rebase (reroll) a Drupal issue branch on the latest upstream branch, run PHPCS and PHPStan checks, and push the result. Use when an MR branch has fallen behind origin, when CI fails due to merge conflicts, or when a maintainer asks to reroll before review.
+  Rebase (reroll) a Drupal issue branch on the latest upstream branch, run PHPCS and PHPStan checks, and push the result. Use when an MR branch conflicts with its target, when CI fails because the branch is stale, or when a maintainer asks to reroll. Being behind alone isn't a reason: drupal.org lists unnecessary rerolls as credit farming.
 argument-hint: "<nid> [project]"
 disable-model-invocation: true
 ---
@@ -99,6 +99,16 @@ git -C <MODULE_PATH> log \
 
 If the branch is 0 commits behind, report: "Branch is already up to date with
 `origin/<DEFAULT_BRANCH>`. No rebase needed." and stop.
+
+If it's behind, check whether it conflicts:
+```bash
+git -C <MODULE_PATH> merge-tree --write-tree --name-only origin/<DEFAULT_BRANCH> HEAD
+```
+Exit 0 means it merges cleanly. Then go on only if the CI failure is about
+the stale branch or a maintainer asked for a rebase (the caller says which,
+or the human ran `/drupal-issue-reroll` themselves). Otherwise report: "N
+commits behind but merges cleanly. No reroll needed; the maintainer rebases
+at merge." and stop. Drupal.org lists unnecessary rerolls as credit farming.
 
 ### Step 3: Rebase
 

@@ -42,6 +42,10 @@ const outward = [
   'drupalorg issue:assign 3540491', 'drupalorg issue:label 3540491 x', 'drupalorg issue:fork 3540491',
   'drupalorg issue:get-access 3540491', 'drupalorg self:update',
   'git merge main', 'git -C module revert HEAD',
+  // Ready and the MR text are the human's: the agent opens drafts with create_mr.py.
+  'GITLAB_HOST=git.drupalcode.org glab mr create --repo issue/ai-1',
+  'GITLAB_HOST=git.drupalcode.org glab mr update 12 --ready -R project/ai',
+  'glab mr update 12 --description x',
   'git stash drop', 'git -C module stash clear', 'git checkout -- src/File.php', 'git checkout main -- src',
 ];
 for (const command of outward) test(`asks before ${command}`, () => assert.ok(asks(command)));
@@ -62,9 +66,8 @@ const contributes = [
   'git commit -m fix', 'git -C module commit -m fix',
   'git push fork HEAD', 'git -C module push --force-with-lease fork HEAD',
   'git pull', 'git -C module rebase origin/1.x',
-  'GITLAB_HOST=git.drupalcode.org glab mr create --repo issue/ai-1',
-  'GITLAB_HOST=git.drupalcode.org glab mr update 12 --ready -R project/ai',
   'python3 .claude/skills/drupal-gitlab/create_mr.py --fork issue/ai-1 --target project/ai',
+  'python3 .claude/skills/drupal-gitlab/check_text.py --commits origin/1.x..HEAD --repo module',
 ];
 for (const command of [...reads, ...contributes]) test(`does not ask before ${command}`, () => {
   assert.ok(!asks(command));

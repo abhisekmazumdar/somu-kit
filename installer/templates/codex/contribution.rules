@@ -50,8 +50,14 @@ prefix_rule(
 
 prefix_rule(
     pattern = ["glab", "mr", ["create", "update"]],
+    decision = "prompt",
+    justification = "Marking an MR ready or editing its description is the human's call; create_mr.py opens drafts.",
+)
+
+prefix_rule(
+    pattern = ["python3", ".agents/skills/drupal-gitlab/check_text.py"],
     decision = "allow",
-    justification = "Opening an MR and marking it ready or editing its description is part of pushing the fix.",
+    justification = "Only reads commit messages and draft files.",
 )
 
 prefix_rule(

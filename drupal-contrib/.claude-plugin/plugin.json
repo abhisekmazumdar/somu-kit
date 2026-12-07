@@ -1,7 +1,7 @@
 {
   "name": "drupal-contrib",
   "description": "Drupal contribution workflow: drupal.org and GitLab issues, MRs, reviews and issue records. Needs the workspace setup from the npx installer.",
-  "license": "MIT",
+  "license": "GPL-2.0-or-later",
   "author": {
     "name": "Abhisek Mazumdar",
     "email": "12195330+abhisekmazumdar@users.noreply.github.com"

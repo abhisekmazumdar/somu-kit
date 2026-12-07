@@ -89,7 +89,16 @@ restating its rules. Constraints specific to issue-queue content:
 - Status updates are one line: "The MR functions correctly. I'm marking this as RTBC."
 - When responding to reviewer feedback: be candid about position changes. If the reviewer was right, say so plainly. "You are right. I removed it." beats hedged corporate acknowledgement every time.
 - A light, honest self-awareness is fine in informal review threads. "After a long back-and-forth with AI on it, I came around to agreeing with you" reads as human and direct. Don't sanitize it into bland acceptance. Mentioning AI is fine; naming a tool or model never is. The decision stays the human's ("I came around").
-- No em dashes (—) anywhere in a draft. Use a period, comma or colon. Readers spot them as AI text.
+- No em dashes (—) anywhere in a draft. Plain ASCII punctuation in general:
+  no en dashes, curly quotes, or ellipsis characters either. Use a period,
+  comma or colon, straight quotes and `...`.
+  Readers spot dashes as AI text, and drupal.org renders all of these as
+  `â€”`-style junk. `check_text.py` (below) catches them.
+- No `@`-mentions, and no asking a named person to review, unless the human
+  named them. Whom to involve is their call.
+- Never claim a check that didn't run. If tests, manual steps or a browser
+  check weren't done, the draft says so ("Not checked: ..."). Claiming
+  testing that didn't happen is on drupal.org's list of credit abuse.
 
 ## Comments and replies
 
@@ -121,6 +130,11 @@ set status and split follow-ups):
 
 Check the draft against rule 8 and the Voice and Tone rules: short
 sentences, concrete claims, no filler.
+
+Then run the typography check on the saved file and fix what it reports:
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/check_text.py issues/<nid>/drafts/<file>.md
+```
 
 **If `write-like-abhisek` is available:** follow its "Applying This Skill"
 steps on the draft: cut it by about a third, then run its `scan.py` and fix

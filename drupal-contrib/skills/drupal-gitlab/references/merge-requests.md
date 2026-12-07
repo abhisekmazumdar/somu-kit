@@ -69,7 +69,11 @@ Toggle the MR state to signal work progress:
 | Draft | Work in progress / changes requested | `state::needsWork` |
 | Ready | Awaiting review | `state::needsReview` |
 
-Use the GitLab web UI to toggle, or pass `-f draft=true/false` in the API call.
+An MR with AI-written code or text starts as Draft (`create_mr.py` always
+opens one) and goes back to Draft when new AI-written commits land on a ready
+MR. The human marks it Ready after reading the code, rewording the
+description and seeing a green pipeline, in the GitLab web UI. Never mark it
+Ready from an agent: Ready says a human reviewed it.
 
 ---
 

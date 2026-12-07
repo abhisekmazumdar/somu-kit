@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/abhisekmazumdar/somu-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/abhisekmazumdar/somu-kit/actions/workflows/ci.yml)
 
-A shared Drupal contribution toolkit for Claude Code and Codex. Install it into your Drupal workspace to investigate issues, review merge requests, push fixes to an MR for you to review, run independent tests, and keep issue records across sessions.
+A shared Drupal contribution toolkit for Claude Code and Codex. Install it into your Drupal workspace to investigate issues, review merge requests, push fixes to a draft MR you review and mark ready, run independent tests, and keep issue records across sessions.
 
 The workflows support [Drupal.org's AI contribution policy](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal). You remain responsible for reviewing submissions, disclosing AI use, and following up with maintainers.
 
@@ -92,7 +92,7 @@ The entry skill loads prior context, fetches issue/MR activity, performs automat
 
 To map what a diff touches before reading it (services, hooks, plugins, routes, config schema, and their consumers), run `/drupal-impact <module-path>` on its own, or install just that skill with `npx skills add abhisekmazumdar/somu-kit --skill drupal-impact` (offline: copy `skills/drupal-impact/` into your skills directory; the script is plain `python3 drupal_impact.py <module-dir>`).
 
-`/drupal-issue-start` stops once, with a readiness checklist and the steps it will take. Say go and it reviews, fixes, commits, pushes to the issue fork, and opens or updates the MR — you review the code there. Comments are never posted for you: drafts go to `issues/<nid>/drafts/`. Hooks and client permissions supplement these workflow instructions; they are not identical security boundaries across clients.
+`/drupal-issue-start` stops once, with a readiness checklist and the steps it will take. Say go and it reviews, fixes, commits, and pushes to the issue fork as a **draft** MR. You read the code and the description, reword the description in your own words, and mark it ready yourself. Someone else's MR is only reviewed: the fixes are offered in a comment draft until its author agrees. Drupal core issues stop at staged changes, since core's AGENTS.md leaves the commit message and MR text to you. Comments are never posted for you: drafts go to `issues/<nid>/drafts/`. Hooks and client permissions supplement these workflow instructions; they are not identical security boundaries across clients.
 
 Both clients use `issues/<nid>/README.md` and archived `history.md`. You can resume an issue in the other client. Avoid concurrent writes to the same record or checkout.
 
@@ -129,9 +129,14 @@ Before a release, also run a real issue in each client. Check recon, approval re
 
 Built to follow [Drupal.org's AI policy](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal), not to work around it:
 
-- Nothing is posted in your name. Code goes to the issue fork MR for you to review. Comments, status changes and approvals are drafts in `issues/<nid>/drafts/`.
-- Every draft ends with the AI disclosure from `drupalorg-writing`. It never names a tool or model. `settings.json` blanks Claude Code's attribution, so there's no `Co-Authored-By` trailer. Codex's trailer is an account setting: turn it off there.
-- Nothing is pushed untested: PHPCS, PHPStan and relevant tests must pass locally first.
+- Nothing is posted in your name. Code goes to the issue fork as a draft MR, and only you mark it ready. Comments, status changes and approvals are drafts in `issues/<nid>/drafts/`.
+- No AI code goes into another contributor's MR without their consent. The go checklist shows each MR's author.
+- No reroll unless the branch conflicts, CI fails on a stale branch, or a maintainer asks. Unnecessary rerolls count as credit farming.
+- Drupal core follows core's `AGENTS.md`: no AI-written commit messages, MR text or comment prose.
+- Every draft ends with the AI disclosure from `drupalorg-writing`. It never names a tool or model. `settings.json` blanks Claude Code's attribution, so there's no `Co-Authored-By` trailer. Codex's trailer is an account setting: turn it off there. `check_text.py` refuses to let a commit with an AI credit trailer through the preflight either way.
+- Nothing is pushed untested: PHPCS, PHPStan and relevant tests must pass locally first. Drafts list what wasn't checked instead of implying it was.
+- No `@`-mentions, assignees or reviewers unless you name them.
+- Plain ASCII on drupal.org: no em dashes or curly quotes, which it mangles.
 - Earlier discussion is read first, so a rejected idea isn't proposed again.
 - Posting means you follow up when a maintainer replies.
 - Code must stay GPL-2.0-or-later compatible. The review flags code that looks copied.
@@ -155,4 +160,4 @@ Tests require Python 3.11+ for TOML validation. CI also validates skill/agent fr
 
 ## License
 
-MIT
+GPL-2.0-or-later, like Drupal itself. Parts of `drupal-gitlab` are adapted from [AI Best Practices for Drupal](https://www.drupal.org/project/ai_best_practices) (GPL-2.0-or-later); see `CREDITS.md`. The installer and the `core` plugin stay MIT.

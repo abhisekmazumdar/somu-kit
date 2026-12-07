@@ -10,7 +10,11 @@ Usage:
         --source-branch <branch> --target-branch <branch> \
         --title "<title>" --description-file <path>
 
-Refuses a fork outside `issue/`, and a description without the AI disclosure.
+Always opens the MR as a Draft: the human reads the code and the description,
+edits what they'd say differently, and marks it ready themselves. Refuses a
+fork outside `issue/`, a description without the AI disclosure, Drupal core
+(`project/drupal`: core's AGENTS.md leaves the MR text to the human), and a
+title or description with typography drupal.org mangles (check_text.py).
 If an open MR from the same fork branch already exists (GitLab may auto-create
 one on push), prints its URL instead of opening a second one.
 
@@ -19,9 +23,15 @@ Auth: uses `glab`, logged in to git.drupalcode.org.
 
 import argparse
 import json
+import os
+import re
 import subprocess
 import sys
 import urllib.parse
+
+sys.dont_write_bytecode = True  # no __pycache__ inside an installed skill
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from check_text import typography_problems  # noqa: E402
 
 HOST = "git.drupalcode.org"
 
@@ -65,6 +75,12 @@ def main():
         die(f"Cannot read --description-file: {error}")
     if "AI disclosure" not in description:
         die("Description has no AI disclosure — append the block from drupalorg-writing.")
+    if args.target.rstrip("/") == "project/drupal":
+        die("Drupal core: core's AGENTS.md leaves MR text to the human. Push nothing; hand over the branch.")
+    problems = typography_problems(args.title, "title") + typography_problems(description, "description")
+    if problems:
+        die("Plain ASCII only on drupal.org:\n" + "\n".join(problems))
+    title = args.title if re.match(r"(?i)^(draft:|\[draft\])", args.title) else f"Draft: {args.title}"
 
     fork = api(f"/projects/{encode(args.fork)}")
     target = api(f"/projects/{encode(args.target)}")
@@ -83,12 +99,13 @@ def main():
         "-F", f"target_project_id={target['id']}",
         "-f", f"source_branch={args.source_branch}",
         "-f", f"target_branch={args.target_branch}",
-        "-f", f"title={args.title}",
+        "-f", f"title={title}",
         "-f", f"description={description}",
         "-F", "remove_source_branch=true",
         method="POST",
     )
-    print(f"Created MR: {mr.get('web_url') or mr}")
+    print(f"Created draft MR: {mr.get('web_url') or mr}")
+    print("Read the code and the description, then mark it ready yourself.")
 
 
 if __name__ == "__main__":
