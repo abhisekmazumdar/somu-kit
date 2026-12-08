@@ -9,3 +9,8 @@ hooks = true
 command = "php"
 # The installer supplies a TOML-escaped string, including its quotes.
 args = [{{DRUPAL_CLI_BIN}}, "mcp:serve"]
+
+# Read-only index of Drupal core and D10+ contrib (mcp.tresbien.tech). Never
+# used for security issues: queries leave the machine.
+[mcp_servers.tresbien]
+url = "https://mcp.tresbien.tech/mcp"

@@ -52,6 +52,16 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-impact/drupal_impact.py <module_dir>
    `issues/<nid>/impact-<short-sha>.md` (summary + `impact.md`), where
    `<short-sha>` is the head commit. If that file already exists, the same
    commit was scanned before: reuse it, never overwrite it.
+6. **Outside this site (optional).** The scan only sees the module and the
+   `--scan` roots. When a HIGH piece is a public class, interface, method or
+   hook and the `tresbien` MCP tools (`mcp__tresbien__*`, an index of all
+   Drupal 10+ contrib) are available, look its name up there:
+   `list_class_relations` for a core class or interface, `search_code` with
+   `by_repo` otherwise. Send only the name, never code, and skip this for
+   unreleased security work: queries leave the machine. Add the projects it
+   names under `## Outside this site (code index)` below the report, with its
+   counts. Never mix them into the scan's own tables: the scan stays facts
+   from files on disk.
 
 ## Reading the report
 

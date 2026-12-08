@@ -3,6 +3,10 @@
     "drupalorg-cli": {
       "command": "php",
       "args": ["{{DRUPAL_CLI_BIN}}", "mcp:serve"]
+    },
+    "tresbien": {
+      "type": "http",
+      "url": "https://mcp.tresbien.tech/mcp"
     }
   }
 }

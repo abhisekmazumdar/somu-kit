@@ -40,7 +40,7 @@ for (const target of ['claude-code', 'codex', 'both']) {
     if (target !== 'codex') {
       const settings = JSON.parse(read(cwd, '.claude/settings.json'));
       assert.equal(settings.mcpServers, undefined);
-      assert.deepEqual(Object.keys(JSON.parse(read(cwd, '.mcp.json')).mcpServers), ['drupalorg-cli']);
+      assert.deepEqual(Object.keys(JSON.parse(read(cwd, '.mcp.json')).mcpServers), ['drupalorg-cli', 'tresbien']);
       const cmd = settings.hooks.PreToolUse[0].hooks[0].command;
       // Validate executable hook registration even in a path containing spaces/quotes.
       const hook = spawnSync('bash', ['-c', cmd], { input: JSON.stringify({ tool_input: { command: 'git -C module reset --hard' } }), encoding: 'utf8' });

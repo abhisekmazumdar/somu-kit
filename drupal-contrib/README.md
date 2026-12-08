@@ -54,7 +54,7 @@ The installer detects Drupal at the workspace root or in top-level subdirectorie
 | `.drupal-contrib/agents/`: complete role procedures | `.claude/agents/*.md` (not with `--plugins`) | `.codex/agents/*.toml` |
 | Same source skills and helper scripts | `.claude/skills/` (only external skills with `--plugins`) | `.agents/skills/` |
 | Shared command guard logic | `.claude/settings.json` and hooks | `.codex/config.toml`, hooks, and rules |
-| `.drupal-contrib/install.json`: settings and file ownership | `.mcp.json`: drupalorg-cli MCP | MCP entry in `.codex/config.toml` |
+| `.drupal-contrib/install.json`: settings and file ownership | `.mcp.json`: drupalorg-cli and tresbien MCP | MCP entries in `.codex/config.toml` |
 
 Skills, agents, and hook scripts always update to the shipped version, overwriting local edits. Everything else (settings, MCP config, `context.md`) auto-updates only while unchanged: your edits and symlinks are preserved and a proposed replacement lands under `.drupal-contrib/proposals/` for you to merge by hand before relying on it. To keep a customized skill, agent, or hook, list its path (or a directory ending in `/`) in `.drupal-contrib/install.json`:
 
@@ -64,7 +64,7 @@ Skills, agents, and hook scripts always update to the shipped version, overwriti
 
 Listed files get the same treatment as settings: kept when they differ, never deleted, upstream version proposed. Listing a skill you deleted on purpose (e.g. `".claude/skills/drupal-issue-reroll/"`) keeps it deleted. Upgrading from a legacy install (no ownership hashes)? That happens once, automatically, importing the old lockfile's answers.
 
-In Claude Code, approve the project MCP server when prompted and inspect it with `/mcp`.
+In Claude Code, approve the project MCP servers when prompted and inspect it with `/mcp`.
 In Codex, trust the workspace and review/trust the command hook through `/hooks`. Hooks awaiting trust do not protect commands.
 
 ## Use
@@ -107,7 +107,7 @@ Both clients use `issues/<nid>/README.md` and archived `history.md`. You can res
 | Command controls | `settings.json` permissions + hook | `config.toml`, `hooks.json`, rules |
 
 After install:
-- Claude Code: approve the project MCP server, check it with `/mcp`.
+- Claude Code: approve the project MCP servers, check them with `/mcp`.
 - Codex: trust the workspace and review the hook in `/hooks`. An untrusted hook is skipped, not enforced.
 - The installer never touches global trust or config.
 

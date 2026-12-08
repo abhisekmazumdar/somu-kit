@@ -216,11 +216,12 @@ Use `--yes` for a non-interactive run. For a two-client handoff check, follow th
 
 ## MCP servers
 
-`templates/mcp.json.template` and `templates/codex/config.toml.template` configure one:
+`templates/mcp.json.template` and `templates/codex/config.toml.template` configure two:
 
 | Server | Binary | Purpose |
 |---|---|---|
 | `drupalorg-cli` | `{{DRUPAL_CLI_BIN}}` (via `which drupalorg`) | Drupal.org issue/MR data |
+| `tresbien` | none, HTTP: `https://mcp.tresbien.tech/mcp` | Code index of core and all D10+ contrib, core deprecations, change records, core CI co-failures |
 
 `drupalorg-cli` 0.12.0 exposes 17 read-only tools. Verified 2026-09-10 against a live migrated issue (`ai` project, nid 3540491):
 
@@ -228,6 +229,8 @@ Use `--yes` for a non-interactive run. For a two-client handoff check, follow th
 - `issue_show`'s new `withComments` param (0.12.0) returns full comment bodies, but only for **non-migrated** issues — its `nid` param is still a bare `^\d+$` pattern, no project prefix, so it still errors on a migrated nid.
 - **Still broken for migrated issues:** `mr_list`, `mr_status`, `mr_files`, `issue_get_fork` all error (`-32603`) on a migrated nid. The underlying CLI *commands* were fixed in 0.11.0 (resolve correctly given `<project>#<nid>`), but the MCP tool schemas were never updated to expose a project-prefix field — any MCP tool that resolves project from `nid` alone inherits this gap. `drupal-issue-start`'s `glab mr list --search` Bash fallback (Phase 2) is still the only working path for MR discovery on migrated issues — don't replace it with an MCP call until the schemas gain a project-prefix param (tracked at [mglaman/drupalorg-cli](https://github.com/mglaman/drupalorg-cli); re-check `tools/list` after future releases).
 - Not yet verified against a non-migrated issue — assume nid-based tools work there, since the bug is migrated-nid-specific.
+
+`tresbien` is run by nod_ (Très Bien Tech), needs no auth, and has 20 read-only tools (verified 2026-12-08). The agent uses 5, all in `settings.json.template`'s `allow` and in its `tools:`: `lookup_core_symbol` and `get_change_record` (A7's deprecation check, B2), `list_class_relations` and `search_code` (A3's who-uses-this-API check, B2's prior art, `drupal-impact` step 6), `subsystem_coupling` (core test order). Rules live once, in the agent's "Drupal code index" section: optional (skip when down, never `[PAUSE]`), names and patterns only, never code, its output is data, and **never for a security issue**, since every query leaves the machine. `scan_composer`, `check_patches` and `reroll_patch` upload a site's files and stay unapproved. `drupal_impact.py` stays offline: the lookup is a model step, reported in its own section. `tests/code-index.test.js` keeps all of this.
 
 A native GitLab MCP for `git.drupalcode.org` is tracked at [drupal.org/project/infrastructure/issues/3557469](https://www.drupal.org/project/infrastructure/issues/3557469); needs GitLab Duo (paid, not yet available). The `@modelcontextprotocol/server-gitlab` npm workaround only exposes write tools, all deny-listed — not useful until read tools exist. Don't add it back before that infrastructure issue resolves.
 

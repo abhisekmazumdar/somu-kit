@@ -52,7 +52,7 @@ My writing-voice skill (`write-like-abhisek`) isn't in this repo. It's personal,
 
 ## Drupal workspaces (drupal, drupal-contrib)
 
-The plugins hold the skills and agents. The npx installer adds workspace instructions, a shared site table, permissions, command hooks, drupalorg-cli MCP config, and everything for Codex.
+The plugins hold the skills and agents. The npx installer adds workspace instructions, a shared site table, permissions, command hooks, drupalorg-cli and tresbien MCP config, and everything for Codex.
 
 Once per laptop, install both plugins and turn them off everywhere:
 

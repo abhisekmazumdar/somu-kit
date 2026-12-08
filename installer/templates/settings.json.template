@@ -96,7 +96,12 @@
       "Skill(playwright-cli)",
       "Skill(playwright-cli:*)",
       "WebFetch(domain:www.drupal.org)",
-      "WebFetch(domain:git.drupalcode.org)"
+      "WebFetch(domain:git.drupalcode.org)",
+      "mcp__tresbien__lookup_core_symbol",
+      "mcp__tresbien__list_class_relations",
+      "mcp__tresbien__search_code",
+      "mcp__tresbien__get_change_record",
+      "mcp__tresbien__subsystem_coupling"
     ],
     "ask": [
       "Bash(npx playwright install*)",
