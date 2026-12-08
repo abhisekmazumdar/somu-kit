@@ -92,6 +92,11 @@ Also fill: Category (Feature request or Task), Component and Version, copied
 from the meta unless a slice needs something else. Child issues not yet
 created are named "Child 1", "Child 2" so the human can swap in real numbers.
 
+Pasteable blocks use plain issue-queue words only. The planning terms
+(skateboard, bicycle, motorcycle, appetite, riskiest assumption, move on
+when) stay in the plan section of the file, never in an issue body. When a
+meta ranks its children, use Must-have, Should-have and Could-have.
+
 Then draft the meta's update: a "Child issues" list in build order, each
 with its title, what it's postponed on, and 1 line on what it delivers.
 

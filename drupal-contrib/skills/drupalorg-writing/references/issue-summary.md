@@ -35,4 +35,12 @@ None. / Describe API changes if any.
 <h2>Data model changes</h2>
 
 None. / Describe schema/data changes if any.
+
+<h2>Release notes snippet</h2>
+
+None. / 1-2 sentences for the release notes, if the change needs one.
 ```
+
+**Rewriting someone else's summary:** keep their text at the end under
+`<h2>Original report by [username]</h2>`, unchanged, so the thread's early
+comments still make sense. Credit stays with the reporter.

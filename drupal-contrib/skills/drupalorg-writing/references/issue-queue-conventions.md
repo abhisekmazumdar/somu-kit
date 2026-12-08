@@ -1,14 +1,13 @@
-# Core issue patterns (pre-AI era)
+# Issue queue conventions
 
-How experienced Drupal core contributors and committers opened, scoped,
-reviewed and closed issues before LLM-written text reached the queue (before
-late 2022). Use it to shape contrib issues, review replies and the fact sheet
-for a core post. Read it when writing a new issue, an issue summary, a review
-or a status change. `issue-summary.md` gives the headings; this file says
-what good content under them looks like.
+How experienced Drupal contributors and committers open, scope, review and
+close issues. Use it to shape contrib issues, review replies and the fact
+sheet for a core post. Read it when writing a new issue, an issue summary, a
+review or a status change. `issue-summary.md` gives the headings; this file
+says what good content under them looks like.
 
 **Scope.** This guide is for contrib queues. For the core queue, core's `AGENTS.md` still wins (see
-"Drupal core issues" in `SKILL.md`): if it forbids LLM-drafted prose, these
+"Drupal core issues" in `SKILL.md`): if it forbids drafted prose, these
 patterns shape the fact sheet only, and the human writes the post.
 
 **Sources.** The patterns come from the Drupal.org issue handbook and from
@@ -104,8 +103,21 @@ shows. Cite only issues you opened and checked: a wrong nid misleads.
 
 ### Tone
 
-- Short, specific, impersonal. Comments talk about the code and the issue,
-  never the person. Thanks are 1 line or absent.
+- Short, specific, in the writer's own voice. Criticism is about the code
+  and the issue, never the person. First person is normal: "I think",
+  "I tested", "I'm not sure this covers X". Thanks are for something
+  specific ("thanks for the steps to reproduce") or absent.
+- Doubt is stated where it exists, in plain words ("Maybe that's not
+  allowed?", "I think we need to check if the reset does anything first").
+  Never a scored confidence label.
+- Earlier comments are referred to by number: "the patch in #13", "this
+  addresses #78.1". On a migrated queue or an MR, link the note instead.
+- A review of a specific line quotes the diff hunk (`+++ b/path` and the
+  changed lines) in a code block and comments right under it.
+- One line on how you got there is fine when it saves the reader work:
+  "Did some git archaeology: the reset came in #NID."
+- Testing comments name what was tested on: core version, browser and
+  version, the module versions that matter.
 - A review is a list of concrete points, each one a thing to change or a
   question with the reason behind it. "This needs a test" says what test:
   "a kernel test that saves a revision and checks the access result".
@@ -124,7 +136,7 @@ shows. Cite only issues you opened and checked: a wrong nid misleads.
 - **RTBC** is set by someone other than the author, after reading the full
   diff and checking the summary is current. The comment says what was
   checked: tests, manual steps, the summary, the change record. Word it as
-  rule 10 in `SKILL.md` says: verdict, reason, confidence.
+  rule 10 in `SKILL.md` says: verdict, then what was checked.
 - A committer moving RTBC back to Needs work lists the points and often
   tags the issue ("Needs tests", "Needs change record", "Needs issue
   summary update"). The tag is the to-do; it comes off when done.

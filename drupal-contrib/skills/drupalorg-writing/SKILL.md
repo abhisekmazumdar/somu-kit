@@ -15,7 +15,7 @@ never posts: it writes a draft the human reads, edits and posts.
 |---|---|---|
 | Comment on a classic issue | Drupal.org HTML: `references/classic-html.md` | Comments and replies, below |
 | Comment on a migrated issue | GitLab Markdown | Comments and replies, below |
-| New issue or issue summary | HTML (classic) or Markdown (migrated) | `references/issue-summary.md`, content patterns in `references/core-issue-patterns.md` |
+| New issue or issue summary | HTML (classic) or Markdown (migrated) | `references/issue-summary.md`, content patterns in `references/issue-queue-conventions.md` |
 | MR description | GitLab Markdown | The project's MR template; `drupal-gitlab` opens the MR |
 | MR inline reply | GitLab Markdown | 1 point per reply, 1-3 sentences |
 | Anything in the Drupal core queue | Whatever core's `AGENTS.md` allows | See "Drupal core issues" below |
@@ -103,11 +103,11 @@ restating its rules. Constraints specific to issue-queue content:
 ## Comments and replies
 
 For any comment, MR reply or review (for a review or status change, read
-`references/core-issue-patterns.md` section B: how reviewers phrased asks,
+`references/issue-queue-conventions.md` section B: how reviewers phrased asks,
 set status and split follow-ups):
 
 1. Be concise and specific. Reference the relevant code, function, or line.
-2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab.
+2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab. Refer to an earlier comment by its number ("the patch in #13", "per #96"); on GitLab, link the note.
 3. Code goes in code markup for that surface (`<code>`/`<pre><code>` or backticks).
 4. Quote an earlier comment as a blockquote instead of pasting it.
 5. Bold sparingly.
@@ -119,16 +119,21 @@ set status and split follow-ups):
    of fixes. Surface any non-obvious reasoning or tradeoff a reviewer would
    otherwise have to reconstruct from the diff (e.g. "used a Kernel test
    instead of Unit here because the fix touches the entity storage layer").
-10. **The recommendation states its confidence, not just its verdict.**
-    Needs Work / RTBC / Looks good to me always comes with a one-clause
-    reason and a confidence level tied to how much evidence backs it — e.g.
-    "RTBC, high confidence: pipeline green, no open threads, manual steps
-    verified" or "Needs work, moderate confidence: the fix addresses the
-    reported bug but the edge case on empty input wasn't re-tested."
+10. **The recommendation says what backs it.** Needs Work / RTBC / Looks
+    good to me comes with what was checked, in plain words, and any doubt
+    said the way a person says it. Never a confidence label ("high
+    confidence", "moderate confidence"). E.g. "Tested on 11.1 with Claro,
+    the pipeline is green and the summary is current. RTBC." or "The fix
+    works for the reported case, but I haven't tried empty input. I think
+    that needs a test before this is ready."
+11. **Keep it short.** A comment is 1-4 sentences, about 80 words, unless
+    it's a review list. An MR description says what changed, why, and how
+    to test it: minor choices get 1 line each or wait for the review
+    thread, and "Not checked" names only the checks that matter.
 
 ## Before saving: cut and scan
 
-Check the draft against rule 8 and the Voice and Tone rules: short
+Check the draft against rules 8 and 11 and the Voice and Tone rules: short
 sentences, concrete claims, no filler.
 
 Then run the typography check on the saved file and fix what it reports:
