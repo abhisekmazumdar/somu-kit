@@ -161,7 +161,9 @@ over this file. Its current rules, and what they change here:
   `subsystem_coupling` with `issue_nid: <nid>` (see "Drupal code index"
   below). Run the touched subsystem's tests first, then those of the
   subsystems it lists with the highest lift: they are what tends to fail
-  with it in core CI.
+  with it in core CI. No edges for the issue (it has no MR in the index's
+  sample)? Call it again with `subsystem:` set to the module or core
+  component the diff touches (`Views`, `module:views`).
 
 ## Drupal code index (`tresbien` MCP)
 
