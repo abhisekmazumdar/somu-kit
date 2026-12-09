@@ -63,6 +63,8 @@ issues/
 
 The README is the **long-term memory** for each issue. It persists across sessions. All agents read it at the start and write to it at the end. If related issue records exist (e.g. `issues/3001/README.md`), agents read those too. The README only ever holds the 3 most recent Work Log sessions — `issue-record-update` moves anything older to `history.md` so routine reads stay bounded; agents read `history.md` only when genuinely digging for older context, not as a matter of course.
 
+Every project worked on also has `projects/<project>.md`: what all its issues taught, so the next issue doesn't start from zero. Maintainers, direction and meta issues, conventions, decisions and rejected approaches, the other open workspace issues on the project, gotchas. `/drupal-issue-start` reads it and creates it; `issue-record-update` adds what a session learned. Never anything about a security issue.
+
 ### Key workflow rules
 
 1. **Start every issue session with `/drupal-issue-start <url>`** — it loads the record, fetches live state, and presents a report before any work begins.

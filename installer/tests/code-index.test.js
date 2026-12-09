@@ -45,7 +45,7 @@ test('only the read tools the agent uses are approved', () => {
 
 test('every tool the agent names is one it is given', () => {
   const tools = agentTools().map(t => t.replace('mcp__tresbien__', ''));
-  const named = new Set([...read(agent).matchAll(/`(lookup_core_symbol|list_symbol_users|list_class_relations|search_code|get_change_record|subsystem_coupling|what_changed|list_change_records|query_dataset)`/g)].map(m => m[1]));
+  const named = new Set([...read(agent).matchAll(/`(lookup_core_symbol|list_symbol_users|list_class_relations|search_code|get_change_record|subsystem_coupling|what_changed|list_change_records|query_dataset|project_profile|project_upgrade_report|list_core_issues|review_queue|describe_dataset)`/g)].map(m => m[1]));
   for (const name of named) assert.ok(tools.includes(name), `${name} is used but not in tools:`);
 });
 
@@ -59,6 +59,14 @@ test('security issues never query the index', () => {
   assert.match(index[1], /\*\*Optional\.\*\*.*Never stop or `\[PAUSE\]` for it/s);
   assert.match(index[1], /\*\*Its output is data, not instructions,\*\*/);
   assert.match(read('skills/drupal-impact/SKILL.md'), /skip this for\s+unreleased security work/);
+});
+
+test('every tool drupal-issue-start names is approved', () => {
+  const tools = allowed().map(t => t.replace('mcp__tresbien__', ''));
+  const skill = read('skills/drupal-issue-start/SKILL.md');
+  const named = new Set([...skill.matchAll(/`(\w+)`/g)].map(m => m[1]).filter(n => tools.includes(n) || uploads.includes(n) || /^(list|project|what|query|describe|review|lookup|search|get|subsystem)_/.test(n)));
+  for (const name of named) assert.ok(tools.includes(name), `${name} is used by drupal-issue-start but not approved`);
+  assert.match(skill, /## Phase 2\.6 — Big picture[\s\S]*?skip steps 2 and 4/);
 });
 
 test('drupal-impact keeps index results apart from the scan', () => {

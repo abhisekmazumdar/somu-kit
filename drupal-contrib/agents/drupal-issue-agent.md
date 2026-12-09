@@ -5,7 +5,7 @@ description: >
   directly from user phrases — always go through /drupal-issue-start first. Handles
   full-lifecycle review (Path A) and implementation (Path B) once issue context, NID,
   project, MR list, and issue record are already in hand.
-tools: Read, Glob, Grep, Write, Edit, Bash, TodoWrite, WebFetch, Agent, mcp__agent-module-docs__search_modules, mcp__agent-module-docs__get_module, mcp__agent-module-docs__read_doc, mcp__tresbien__lookup_core_symbol, mcp__tresbien__list_class_relations, mcp__tresbien__search_code, mcp__tresbien__get_change_record, mcp__tresbien__subsystem_coupling
+tools: Read, Glob, Grep, Write, Edit, Bash, TodoWrite, WebFetch, Agent, mcp__agent-module-docs__search_modules, mcp__agent-module-docs__get_module, mcp__agent-module-docs__read_doc, mcp__tresbien__lookup_core_symbol, mcp__tresbien__list_class_relations, mcp__tresbien__search_code, mcp__tresbien__get_change_record, mcp__tresbien__subsystem_coupling, mcp__tresbien__list_symbol_users, mcp__tresbien__project_profile, mcp__tresbien__what_changed, mcp__tresbien__list_change_records, mcp__tresbien__project_upgrade_report, mcp__tresbien__list_core_issues
 skills:
   - issue-record-update
   - drupalorg-cli
@@ -185,12 +185,26 @@ site can't. Rules for every call:
   and usage counts cover development branches only. For the module under
   review, the local checkout wins.
 
+`drupal-issue-start` Phase 2.6 already asked the index the big-picture
+questions (`project_profile`, `list_symbol_users`, `list_core_issues`); use
+its answers and don't repeat those calls. Ask again only for what the full
+review found: a core API the change starts or stops using
+(`lookup_core_symbol`, `list_symbol_users`), whether the module is ready for
+the core version a fix targets (`project_upgrade_report`), or what changed in
+core between the versions the module supports (`what_changed`,
+`list_change_records`, then `get_change_record` for one).
+
 ## Phase 0 — Receive context from drupal-issue-start
 
 This agent is always invoked by `/drupal-issue-start`, which passes:
 - `<nid>`, `<project>`, `is_migrated` (parsed from the URL)
 - `is_security`, plus `<security_repo>` and `<iid>` when set
 - The full issue record from `issues/<nid>/README.md`
+- The project record `projects/<project>.md` (if one exists) and the Phase
+  2.6 **big picture**: the parent or meta issue, overlapping and duplicate
+  issues, what landed on the default branch, who depends on the code. Read
+  them before the diff: they are what the Fit pass (A7) and the plan (B3)
+  are measured against.
 - MR list and pipeline status already fetched
 - If Phase 2.5 (recon) ran there: a resolved `<module_dir>`, the checked-out
   `<branch>`, and the diff already read
@@ -416,6 +430,10 @@ can't pass on code quality.
   Contrib users of a changed API (A3's code-index lookup) are the proof here.
 - Matches the direction maintainers set in the thread (A6). A contested
   approach is a Fit finding, not a Craft one.
+- Fits the project, not just the issue: the parent or meta issue's plan, the
+  project record's conventions and rejected approaches, and the big
+  picture's overlapping issues (two open issues on the same files: say which
+  should land first and what the other must change). Quote the source.
 
 **Craft: is the code ready?** Feeds the card's `Pipeline`, `Standards` and
 `Threads` rows. Work through the checklist below.
@@ -802,6 +820,12 @@ Write a structured plan covering:
 
 ### Approach
 [High-level strategy — which Drupal APIs, patterns, hooks to use]
+
+### Fit with the project
+[1-3 lines: how this serves the parent or meta issue, which project
+convention it follows, and how it avoids the open issues on the same code.
+From the big picture and the project record, with links. "Stands alone" is
+fine when nothing surrounds it.]
 
 ### Files to change
 | File | Change |

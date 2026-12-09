@@ -123,7 +123,13 @@
       "mcp__tresbien__list_class_relations",
       "mcp__tresbien__search_code",
       "mcp__tresbien__get_change_record",
-      "mcp__tresbien__subsystem_coupling"
+      "mcp__tresbien__subsystem_coupling",
+      "mcp__tresbien__list_symbol_users",
+      "mcp__tresbien__project_profile",
+      "mcp__tresbien__what_changed",
+      "mcp__tresbien__list_change_records",
+      "mcp__tresbien__project_upgrade_report",
+      "mcp__tresbien__list_core_issues"
     ],
     "ask": [
       "Bash(npx playwright install*)",

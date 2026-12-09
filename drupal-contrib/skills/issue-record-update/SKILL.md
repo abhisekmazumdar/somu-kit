@@ -39,6 +39,7 @@ From the current conversation, collect:
 - Current pipeline status if a push happened
 - What is still unresolved, blocked, or deferred to next session
 - Any related issues discovered this session (e.g. referenced in comments, or the fix touched code owned by another issue)
+- What this session taught about the **project**, not just this issue: a maintainer's stated preference, a convention a reviewer enforced, an approach that was rejected and why, a direction set in a meta issue, a gotcha that cost time (for Step 5b)
 - Whether this session's work changes the RTBC-readiness verdict (a fix landed, a thread got resolved, a pipeline flipped) — and if so, what the new verdict is
 
 ---
@@ -110,6 +111,30 @@ replaced by the card.
   values, sourced only from what's true right now — never merge in leftover
   items from a previous session's `Open items`. If nothing is in the way,
   write "nothing".
+
+---
+
+## Step 5b — Teach the project record
+
+Open `projects/<project>.md` (`<project>` from the issue record's
+`**Project:**` line; format in `references/project-record.md`, next to this
+`SKILL.md`). Missing: create it from that template with only what this
+session knows. Then:
+
+- Add each project lesson from Step 2 to its section (`## Conventions`,
+  `## Decisions and rejected approaches`, `## Direction`, `## Gotchas`), with
+  its date and source link. Skip one the record already says; replace a line
+  this session proved stale instead of adding a contradicting one.
+- Update this issue's line under `## Workspace issues on this project`
+  (status, branch, the area it touches), or remove it once the issue is
+  Fixed or Closed.
+- Refresh `**Last updated:**`.
+- Nothing project-wide learned? Only the workspace-issues line changes. Never
+  pad the record with facts about this one issue: those stay in its README.
+- Keep it under about 150 lines: when a section grows long, merge or drop
+  the lines least likely to matter to the next issue.
+- **Security issue:** skip this step. The project record is shared by every
+  issue on the project, so nothing about the vulnerability goes in it.
 
 ---
 

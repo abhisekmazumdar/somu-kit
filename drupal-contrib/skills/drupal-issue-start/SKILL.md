@@ -20,6 +20,7 @@ using native subagents; see the shared runtime conventions for fallback handling
 ## Non-negotiable rules
 
 - The issue record at `issues/<nid>/README.md` is **always** read (and created if absent) **before** any other action.
+- The project record at `projects/<project>.md` is read in Phase 1 when it exists, and Phase 2.6's big picture runs on every visit. An issue is never judged on its own thread alone.
 - The structured report is **always** shown to the human **before** any work is proposed.
 - Recon and issue-record maintenance run as documented below. Phase 4's report, ending in the go checklist, is the **one** stop: after the human says go, everything it lists runs to an open MR with no further pauses. Nothing is ever posted in the human's name; comment drafts go to `issues/<nid>/drafts/`.
 - After a session involving code or reviews, invoke `issue-record-update` automatically as described in Phase 6.
@@ -114,6 +115,13 @@ human explicitly asks about older history, or something in this session
 genuinely needs pre-archive context (rare).
 
 **If the file does not exist:** Note this as a first-time visit. The directory and README will be created after Phase 2.
+
+**Project record.** Read `projects/<project>.md` if it exists (format:
+`${CLAUDE_PLUGIN_ROOT}/skills/issue-record-update/references/project-record.md`).
+It holds what earlier issues on this project taught: maintainers, direction,
+conventions, decisions and rejected approaches, other open workspace issues,
+gotchas. Carry it into Phase 2.6 and the Phase 4 report. Missing: Phase 3
+creates it.
 
 **Linked workspaces.** If `.drupal-contrib/linked-workspaces.md` exists, check
 each row's `<path>/issues/<nid>/README.md`. For each one found, read only its
@@ -304,6 +312,73 @@ deferred to full review") rather than guessing.
 
 ---
 
+## Phase 2.6 — Big picture
+
+The issue thread shows one corner of the project. Before judging the issue,
+look at what surrounds it: the plan it belongs to, the other work in the
+queue, where the code moved meanwhile, and who depends on what it changes.
+Everything here is read-only and bounded: titles and summaries, not whole
+threads. Read at most 2 other issues in full, the ones that matter most.
+
+**Security issues (`is_security=true`): skip steps 2 and 4.** Searching the
+public queue or the code index for the vulnerable code would leak it.
+
+1. **Parent and plan.** The issue's parent, meta or plan issue (from the
+   issue body, its related-issues block, `type::meta`/`plan` labels, or the
+   project record's `## Direction`): fetch its title and summary with the
+   Phase 2 commands. What does it want from this issue, and which of its
+   other children already landed or are in progress?
+2. **The rest of the queue.** Search the project's queue with 2 to 4 words
+   from the title and the class, service or config the issue is about:
+   ```bash
+   # classic queue
+   drupalorg issue:search <project> "<words>" --status=all --limit=15 --format=llm
+   # migrated queue (GitLab work items)
+   GITLAB_HOST=git.drupalcode.org glab api "projects/project%2F<project>/issues?search=<words>&state=all&per_page=15"
+   ```
+   Look for: a duplicate (open or already fixed), an open issue changing the
+   same code (a future merge conflict), and a closed issue that rejected this
+   approach. Title-only hits stay title-only unless one is clearly the same
+   problem.
+3. **Where the code went.** With a module checkout from Phase 2.5:
+   ```bash
+   git -C <module_dir> log --oneline -15 origin/<default-branch>
+   # with an MR: what landed since it branched (2 plain commands, no $(...))
+   git -C <module_dir> merge-base HEAD origin/<default-branch>
+   git -C <module_dir> log --oneline <merge-base>..origin/<default-branch>
+   drupalorg project:releases <project> --format=llm
+   ```
+   Note commits that touch the same files as the issue or the MR, and the
+   latest release (was this fixed or changed in it?).
+4. **Who depends on it** (the code index; follow the rules in
+   `drupal-issue-agent`'s "Drupal code index" section: optional, names only,
+   never for a security issue). For a contrib project, `project_profile` with
+   `project: <project>` gives its install base, dependents and supported
+   core. If the issue changes something other code calls (a public class or
+   method, a service, a hook, a plugin type, a config schema, an event),
+   `search_code` with `by_repo` on its name shows which projects would break.
+   For a core API the fix builds on, `lookup_core_symbol` (deprecated?) and
+   `list_symbol_users`. For Drupal core, `list_core_issues` with the touched
+   subsystem shows the neighbouring work.
+5. **Other workspace issues on this project.** Read the project record's
+   `## Workspace issues on this project`, and refresh it from
+   `issues/*/README.md` whose `**Project:**` is `<project>` and whose status
+   isn't Fixed or Closed. An open one touching the same files means the two
+   will conflict (a second `hook_update_N` with the same number, the same
+   service definition): say which lands first.
+6. **Fit.** Hold the issue and any MR against the project record's
+   `## Direction`, `## Conventions` and `## Decisions and rejected
+   approaches`. A clash is a finding, not a footnote.
+
+Write the result as **Big picture**: 3 to 8 bullets, each a fact with its
+source (issue link, commit, index result) and what it means for this issue.
+"Checked, nothing found" is a valid bullet: it tells the human the step ran.
+Name any step skipped and why (index down, no checkout, security issue). The
+big picture can change the verdict and the recommendation (a duplicate, a
+rejected approach, a conflicting issue landing first): when it does, say so.
+
+---
+
 ## Phase 3 — Create or update the issue record
 
 **If `issues/<nid>/README.md` does NOT exist:**
@@ -344,6 +419,11 @@ what kind of fix is being proposed. Concrete and factual — no vague filler.>
 - **Setup issues:** <verbatim from drupal-repo-setup's recon block, or "None">
 - **Latest discussion:** <1-2 sentences on the most recent comment thread>
 <If Phase 1 found a linked record:> - **Linked records:** <name>: `<path>/issues/<nid>/README.md` (last updated <date>) — one per linked record
+
+## Big Picture
+<!-- Overwritten in place each session with Phase 2.6's bullets: the plan
+     this issue belongs to, overlapping or duplicate issues, what moved on
+     the default branch, who depends on the code. Each with its source. -->
 
 ## Related Issues
 <!-- Cross-references to issues that touch the same code, depend on this fix, or are
@@ -390,6 +470,29 @@ write "nothing", not an empty value.
 
 **Always overwrite `## Current State` in place** the same way, with the MR
 list, setup issues, and latest-discussion summary gathered in Phase 2.
+
+**Always overwrite `## Big Picture` in place** with Phase 2.6's bullets. An
+older record without the section gets it, after `## Current State`. Add every
+issue it names that bears on this one (parent, duplicate, overlapping) to
+`## Related Issues` as well.
+
+### The project record
+
+Write or refresh `projects/<project>.md` (format:
+`${CLAUDE_PLUGIN_ROOT}/skills/issue-record-update/references/project-record.md`):
+
+- **Missing:** create it from the template with what Phase 2 and 2.6
+  already found: the header, `## At a Glance` (from `project_profile`, the
+  `.info.yml` and the project page), the parent or meta issue under
+  `## Direction`, and `## Workspace issues on this project`. Leave the other
+  sections out until they have an entry.
+- **Present:** overwrite `## Workspace issues on this project` with Phase
+  2.6's step 5 list and refresh `**Last updated:**`. Change `## At a Glance`
+  or `## Direction` only when this visit found them out of date.
+- Never write a line you have no source for. Conventions, decisions and
+  gotchas are added by `issue-record-update` once a session has learned them.
+- **Security issue:** read the project record, never write it. Nothing about
+  the issue, not even its title, goes in a file every other issue reads.
 
 ### Writing the record
 
@@ -511,6 +614,16 @@ backlink-scan ones explicitly so it's clear where they came from:>
 
 ---
 
+### Big picture
+
+<Phase 2.6's 3 to 8 bullets, each with its source. Then one line: what it
+changes for this issue ("nothing: the issue stands on its own" is fine), and
+any step skipped and why. A duplicate, a rejected approach, or an open
+workspace issue on the same files also goes on the card's ▶ Next or into the
+Recommendation, not only here.>
+
+---
+
 ### What has been done (by anyone)
 
 <3-8 bullet points based on comments + MR existence>
@@ -538,8 +651,8 @@ test coverage." 1-3 items, not a general audit.>
 - **Needs discussion: do not implement yet**: requirements are contested or ambiguous in the thread
 - **Do not touch** — status is RTBC or Fixed; code changes now would disrupt the queue. Only review or testing feedback is appropriate unless the human explicitly overrides.
 
-Base this on status, MR state, the comment thread, and the Phase 2.5
-preliminary verdict — the diff itself was already read in Phase 2.5, so this
+Base this on status, MR state, the comment thread, the Phase 2.6 big
+picture, and the Phase 2.5 preliminary verdict — the diff itself was already read in Phase 2.5, so this
 recommendation should reflect what's actually in the MR, not just its title
 or metadata. The full A1-A9 correctness audit still only happens in
 `drupal-issue-agent` after the human says go.
@@ -632,7 +745,7 @@ Once the human replies, delegate to the appropriate agent or skill:
 | "this is related to #X" | Add the cross-reference to the `## Related Issues` section |
 | Specific instructions | Follow them, using the appropriate skills |
 
-Pass `<nid>`, `<project>`, `is_migrated`, `is_security` (and `<security_repo>`, `<iid>` when set), `<site>` and its resolved `<webroot>`/`<drupal-path>` (from Phase 0.5), MR iids with each one's author and `mr_consent` (as the go checklist left it), the full issue record content, and — if Phase 2.5 ran a recon checkout — the resolved `<module_dir>` and `<branch>` it already set up, plus the diff already read, so `drupal-issue-agent` does not have to re-fetch, re-checkout, or re-resolve the site.
+Pass `<nid>`, `<project>`, `is_migrated`, `is_security` (and `<security_repo>`, `<iid>` when set), `<site>` and its resolved `<webroot>`/`<drupal-path>` (from Phase 0.5), MR iids with each one's author and `mr_consent` (as the go checklist left it), the full issue record content, the project record (`projects/<project>.md`) and the Phase 2.6 big picture, and — if Phase 2.5 ran a recon checkout — the resolved `<module_dir>` and `<branch>` it already set up, plus the diff already read, so `drupal-issue-agent` does not have to re-fetch, re-checkout, or re-resolve the site.
 
 ### Relaying agent pauses
 
