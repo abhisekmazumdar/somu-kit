@@ -27,7 +27,9 @@ Rule: a layer only uses layers below it. `drupal-contrib` → `drupal` → `core
 
 Skills are namespaced by plugin: `/core:skateboard-mvp`.
 
-`core` also ships 1 hook, `core/hooks/browser-focus-guard.py`. On macOS a browser call that opens a tab in front or selects one takes the keyboard from whatever you're typing in. The hook denies those calls (`playwright-cli tab-new`/`tab-select`, Playwright MCP, DevTools `new_page` without `background: true`) and asks before a headed window or attaching to your own Chrome. Needs `python3`.
+The 5 working principles (`reuse-first` through `community-first`) are always on. `core/hooks/principles.py` adds their text to every session and every subagent at start (`SessionStart`, `SubagentStart`), about 650 tokens. As skills alone they loaded when you asked for advice but not when you handed over a task ("fix it"), which is when they matter. The skills stay the single source: the hook reads each `SKILL.md` at run time, and you can still load one by name.
+
+`core` also ships `core/hooks/browser-focus-guard.py`. On macOS a browser call that opens a tab in front or selects one takes the keyboard from whatever you're typing in. The hook denies those calls (`playwright-cli tab-new`/`tab-select`, Playwright MCP, DevTools `new_page` without `background: true`) and asks before a headed window or attaching to your own Chrome. Needs `python3`.
 
 ## Install (once per laptop)
 
@@ -93,6 +95,8 @@ claude plugin eval ./core --trust-plugin --ablation none --no-publish -j 4 --max
 ```
 
 Last run (2026-11-26, before the 2 voice cases moved out with `write-like-abhisek`): 10 of 10 cases passed, 2 runs each, $1.57. Results stay local in `core/evals/results/`.
+
+Since the principles load through the hook, the 3 cases that expect a principle skill to fire (`bug-root-cause`, `verify-before-done`, `reuse-before-build`) no longer measure much: the model doesn't need to call a skill whose text it already has. `plan-feature` and `router` still matter, since `skateboard-mvp` and `somu` stay on-demand.
 
 ## Copies in other repos (cloud runs)
 
