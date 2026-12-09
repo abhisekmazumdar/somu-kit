@@ -38,7 +38,7 @@ function frontmatter(file) {
 }
 
 test('every skill and agent name matches its folder or file', () => {
-  assert.ok(skills.length > 20 && agents.length >= 4);
+  assert.ok(skills.length > 20 && agents.length >= 3);
   for (const { name, file } of [...skills, ...agents]) assert.equal(frontmatter(file).name, name, file);
 });
 

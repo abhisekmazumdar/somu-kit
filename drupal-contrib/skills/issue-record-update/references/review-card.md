@@ -7,11 +7,11 @@ merge-maintainer workspace, so the same issue reads the same way in either.
 Where it appears:
 
 - **Chat:** the first thing in every review report — `drupal-issue-start`
-  Phase 4, `drupal-issue-agent`'s findings, `drupal-issue-catchup`'s briefing.
+  Phase 4, `drupal-issue-agent`'s findings.
   The detail sections follow it; they're the evidence, the card is the answer.
 - **Issue record:** the whole of `## At a Glance` in `issues/<nid>/README.md`,
   overwritten in place each session (`drupal-issue-start` Phase 3,
-  `issue-record-update`, `drupal-issue-catchup` Step 4). Never appended to.
+  `issue-record-update`). Never appended to.
 
 ## Format
 
@@ -98,10 +98,10 @@ run the full checklist. Mark what it actually established and leave the rest
   session's findings only, never carried over from an older session.
 - **Waiting on:** what stops `Next` from happening right now, or `nothing`.
 
-## When it changes (catchup)
+## When it changes (return visit)
 
-When `drupal-issue-catchup` rebuilds the card, it marks every row whose mark
-changed since the card in the record with `← was <old mark>`:
+When `drupal-issue-start` rebuilds the card on a return visit, it marks every
+row whose mark changed since the card in the record with `← was <old mark>`:
 
 ```text
 ✅ Pipeline        green (#970073)          ← was ⏳
@@ -109,7 +109,7 @@ changed since the card in the record with `← was <old mark>`:
 
 Rows that didn't change carry no marker, so what moved shows up at a glance.
 The record keeps the clean card (no `← was` markers); the markers are for
-the chat briefing only.
+the chat report only.
 
 ## Example (merge-maintainer)
 

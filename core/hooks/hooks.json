@@ -1,6 +1,28 @@
 {
-  "description": "Keeps browser tools from taking the user's window focus. See browser-focus-guard.py.",
+  "description": "Puts core's working principles in front of every session and subagent (principles.py), and keeps browser tools from taking the user's window focus (browser-focus-guard.py).",
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/principles.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/principles.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|mcp__.*([Pp]laywright|chrome-devtools).*",

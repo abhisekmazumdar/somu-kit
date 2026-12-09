@@ -14,11 +14,10 @@ const read = (rel) => fs.readFileSync(src(rel), 'utf8');
 
 const start = 'skills/drupal-issue-start/SKILL.md';
 const agent = 'agents/drupal-issue-agent.md';
-const catchup = 'agents/drupal-issue-catchup.md';
 const startRef = 'skills/drupal-issue-start/references/security-issues.md';
 
 test('security URLs are recognized where issue URLs are parsed', () => {
-  for (const f of [start, catchup]) {
+  for (const f of [start]) {
     assert.match(read(f), /git\.drupalcode\.org\/security\/<sec-nid>-<slug>\/-\/work_items\/<iid>/, f);
     assert.match(read(f), /security-<sec-nid>-<iid>/, f);
   }

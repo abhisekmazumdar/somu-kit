@@ -12,7 +12,7 @@ argument-hint: <nid>
 **Usage:** `/issue-record-update <nid>` (also invoked automatically by
 `drupal-issue-start` and `drupal-issue-agent` at the end of any session that
 did something — code reviewed, changed, tested, or a comment/push attempted.
-A pure read-only catchup with no action taken skips this; run it manually if
+A pure read-only visit with no action taken skips this; run it manually if
 you want one logged anyway, or to add your own context to an entry already
 logged.)
 
@@ -115,7 +115,7 @@ replaced by the card.
 
 ## Step 6 — Archive old entries once Work Log grows past 3 sessions
 
-`drupal-issue-start` and `drupal-issue-catchup` read this README in full on
+`drupal-issue-start` reads this README in full on
 every visit, so an unbounded Work Log means every future session pays to
 re-read the whole history even though it only needs the last one or two.
 

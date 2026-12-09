@@ -5,8 +5,8 @@ description: >
   OTHER issues' records — catches backlinks that a one-directional read of
   the current issue's own comments would miss (e.g. issue A's Notes already
   say "blocked by #12345" before #12345's own record has ever heard of A).
-  Use whenever an issue's context is being loaded or refreshed (issue start,
-  catch-up) to keep the ## Related Issues section complete in both
+  Use whenever an issue's context is being loaded or refreshed (issue start or
+  a return visit) to keep the ## Related Issues section complete in both
   directions, not just what the current issue's own comment thread mentions.
   Also when asked "what else mentions #12345" or "is anything blocked on
   this issue".
