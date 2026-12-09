@@ -13,7 +13,7 @@ const { applyLocal } = require('../bin/local-setup');
 const { src, skillNames, listFiles } = require('./layout');
 const read = (rel) => fs.readFileSync(src(rel), 'utf8');
 
-const visits = ['skills/drupal-issue-start/SKILL.md', 'agents/drupal-issue-catchup.md'];
+const visits = ['skills/drupal-issue-start/SKILL.md'];
 const record = 'skills/issue-record-update/SKILL.md';
 
 test('every call site reads .drupal-contrib/work-log.md', () => {

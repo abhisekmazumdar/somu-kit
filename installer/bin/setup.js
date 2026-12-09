@@ -283,7 +283,7 @@ async function main() {
     {
       name: 'why',
       repo: 'cursor/plugins',
-      usedBy: 'Cited design-rationale digging across VCS/issue-queue evidence, complementing drupal-issue-catchup.',
+      usedBy: 'Cited design-rationale digging across VCS/issue-queue evidence, suggested in the drupal-issue-start report on a return visit.',
     },
     {
       name: 'tdd',

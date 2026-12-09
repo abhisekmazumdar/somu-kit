@@ -16,7 +16,6 @@ const users = [
   'skills/drupal-issue-start/SKILL.md',
   'skills/issue-record-update/SKILL.md',
   'agents/drupal-issue-agent.md',
-  'agents/drupal-issue-catchup.md',
 ];
 
 test('review card reference exists and defines every mark', () => {

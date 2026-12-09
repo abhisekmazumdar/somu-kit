@@ -81,14 +81,13 @@ Codex CLI/IDE:
 $drupal-issue-start https://www.drupal.org/project/ai/issues/3499692
 ```
 
-The entry skill loads prior context, fetches issue/MR activity, performs automatic local recon, and presents a verdict and next action. It delegates to four roles:
+The entry skill loads prior context, fetches issue/MR activity, performs automatic local recon, and presents a verdict and next action. It delegates to three roles:
 
 | Agent | Responsibility |
 |---|---|
 | Nora (`drupal-issue-agent`) | Review, implementation, and fixes |
 | Wren (`drupal-repo-setup`) | Repository, branch, worktree, and dependency setup |
 | Milo (`drupal-e2e-tester`) | Independent PHPUnit/Playwright testing; never fixes module code |
-| Sage (`drupal-issue-catchup`) | Briefing on changes since the previous session |
 
 To map what a diff touches before reading it (services, hooks, plugins, routes, config schema, and their consumers), run `/drupal-impact <module-path>` on its own, or install just that skill with `npx skills add abhisekmazumdar/somu-kit --skill drupal-impact` (offline: copy `skills/drupal-impact/` into your skills directory; the script is plain `python3 drupal_impact.py <module-dir>`).
 

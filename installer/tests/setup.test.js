@@ -47,7 +47,7 @@ for (const target of ['claude-code', 'codex', 'both']) {
       assert.equal(hook.status, 2, hook.stderr);
     }
     if (target !== 'claude-code') {
-      const parse = spawnSync('python3', ['-c', 'import pathlib,tomllib; root=pathlib.Path(".codex"); files=list(root.rglob("*.toml")); assert len(files)==5; [tomllib.loads(p.read_text()) for p in files]'], { cwd, encoding: 'utf8' });
+      const parse = spawnSync('python3', ['-c', 'import pathlib,tomllib; root=pathlib.Path(".codex"); files=list(root.rglob("*.toml")); assert len(files)==4; [tomllib.loads(p.read_text()) for p in files]'], { cwd, encoding: 'utf8' });
       assert.equal(parse.status, 0, parse.stderr);
       assert.match(read(cwd, '.agents/skills/drupal-clone-contrib/agents/openai.yaml'), /allow_implicit_invocation: false/);
       const tester = read(cwd, '.codex/agents/drupal-e2e-tester.toml');

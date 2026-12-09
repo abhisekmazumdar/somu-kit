@@ -1,7 +1,7 @@
 ---
 name: drupal-issue-start
 description: >
-  Use when the user wants to start, continue, or review a specific Drupal issue: a pasted drupal.org or GitLab issue URL, an issue number ("issue 3234567"), or a request to pick up or review a named issue. Handles first visits and returning sessions alike: loads any prior work context, fetches the current issue state, and presents a structured summary before any action is taken. Trigger on: bare issue URLs, "work on issue N", "start on N", "continue on N", "what's needed for issue N". For "catch me up" or "what's new" on an issue that already has a local record, use the drupal-issue-catchup agent instead.
+  Use when the user wants to start, continue, or review a specific Drupal issue: a pasted drupal.org or GitLab issue URL, an issue number ("issue 3234567"), or a request to pick up or review a named issue. Handles first visits and returning sessions alike: loads any prior work context, fetches the current issue state, and presents a structured summary before any action is taken. Trigger on: bare issue URLs, "work on issue N", "start on N", "continue on N", "what's needed for issue N". Also for "catch me up" or "what's new" on an issue with a local record: the report then leads with what changed since the last session.
 ---
 
 # /drupal-issue-start
@@ -338,8 +338,7 @@ what kind of fix is being proposed. Concrete and factual — no vague filler.>
 ## Current State
 <!-- Overwritten in place each session — a snapshot of what a human needs to
      know right now, not a history. This is the persisted version of the
-     Phase 4 chat report, so a future session (or drupal-issue-catchup)
-     doesn't have to re-fetch live state to reconstruct it. Bullet points,
+     Phase 4 chat report, so a future session doesn't have to re-fetch live state to reconstruct it. Bullet points,
      plain language — see "Writing the record" below. -->
 - **MRs:** <iid, branch, pipeline status — one bullet per open MR>
 - **Setup issues:** <verbatim from drupal-repo-setup's recon block, or "None">
@@ -428,6 +427,8 @@ Present this in full. Do not skip sections.
 **Start with the review card** (`${CLAUDE_PLUGIN_ROOT}/skills/issue-record-update/references/review-card.md`), contributor rows only: the
 verdict, the eight checks with their marks, and one owned next step. Phase
 2.5 is a preliminary read, so rows it didn't actually establish stay ❔.
+On a return visit (Phase 1 found a card in the record), mark every row whose
+mark changed with `← was <old mark>`, as the review card reference describes.
 Everything after the card is the detail behind it.
 
 ```
@@ -464,6 +465,13 @@ Everything after the card is the detail behind it.
 
 **Issue comment activity:** <N> total comments, last comment: <date>
 <1-2 sentences summarising the latest discussion thread.>
+
+<On a return visit:> **New since <the record's **Last updated:** date>:**
+<one bullet each for new comments (who, what they ask or decide), MR and
+pipeline changes, and status or assignment changes. "Nothing new since <date>."
+when there is none. If a design decision in the thread or the record has no
+stated reason, say so plainly instead of guessing, and add the **You run**
+line for `/why` at the end of the report.>
 
 ---
 
@@ -592,6 +600,11 @@ ready once the pipeline is green.
 
 **Reply go to run all of it without further stops, or tell me what to change.**
 <If any line above is ❌: "Fix the ❌ items first, or tell me to skip the step each one blocks.">
+
+<Only when "New since" flagged an unexplained decision:>
+> **You run:** `/why <the unexplained decision>` (Codex: `$why`) — digs up the
+> cited rationale from VCS and issue history. `why` is reserved for explicit
+> user invocation: never run it, read its file, or imitate it yourself.
 ```
 
 **[HARD STOP]** Wait for the human to reply. Do not invoke any other skill, do not analyze code, do not propose a plan. This is the only stop: a go authorizes every step listed above, including a listed Composer install and reroll.
@@ -606,7 +619,7 @@ Once the human replies, delegate to the appropriate agent or skill:
 |---|---|
 | "go" / "review the MR" / "work on it" / "implement" / "fix it" | Invoke `drupal-issue-agent` with `<nid>`, the loaded context, `preapproved: yes`, and the "What I'll do on go" list (with any changes the human asked for) as its scope |
 | "test it" / "run the tests" / "verify in the browser" / "test locally" / "test this locally" / "run tests locally" | Invoke `drupal-issue-agent`'s Phase T flow: run local PHPUnit first (per the trigger's own local-testing intent), then proactively offer the `drupal-e2e-tester` browser e2e layer as a follow-up rather than waiting for a separate ask |
-| "catch me up" / "what's new" / "what happened" | Invoke `drupal-issue-catchup` with `<nid>` |
+| "catch me up" / "what's new" / "what happened" | Re-run Phase 2 for the latest live state and report only what changed since the record: the "New since" line and the `← was` markers, then ask what to do next |
 | "continue" / "pick up where we left off" | Re-read the Work Log, brief human on last session, ask what to do next |
 | "just track it" / "come back later" | Confirm record is saved, no further action |
 | "add a note" | Append to the Notes section of the README |
@@ -657,7 +670,7 @@ of that skill), then confirms:
 Session logged in issues/<nid>/README.md.
 ```
 
-**If the session was a pure catchup or read-only browse** — nothing was
+**If the session was a pure read-only visit** — nothing was
 changed, tested, drafted, or pushed — skip logging. Do not create a log
 entry that just says "reviewed the issue" with nothing else in it; that adds
 noise, not signal, to the Work Log.
