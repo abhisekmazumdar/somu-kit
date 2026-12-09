@@ -59,6 +59,7 @@ const reads = [
   'drupalorg issue:show 3540491', 'drupalorg mr:list 3540491',
   'git status', 'git checkout feature', 'git stash list',
   'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12 --since 2026-12-01T10:00:00Z',
+  'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12 --since 2026-12-01T10:00:00Z --hc',
   'date -u +%Y-%m-%dT%H:%M:%SZ',
 ];
 // Code goes out without a prompt; only posts in the user's name and direction changes ask.

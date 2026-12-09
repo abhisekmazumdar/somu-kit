@@ -240,6 +240,10 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project p
 ```
 
 Exit 0 passed, 1 failed, 2 error, 3 timed out; it prints the failed job links.
+For a long watch in the background, add `--hc`: inside a herdr-core terminal
+it runs the watch in a `ci-<project>-<mr>` terminal of its own, which survives
+the session and shows in the Herdr app, then exits with that watch's code.
+Outside herdr-core it is ignored.
 Details: [references/ci-cd.md](references/ci-cd.md).
 
 **Note:** `glab ci run` does not work on git.drupalcode.org — pipeline triggers are blocked. Re-run CI by pushing a new commit (or `git commit --allow-empty`).

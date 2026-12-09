@@ -113,3 +113,80 @@ test('--skew lets a local clock run ahead of GitLab\'s', { skip }, t => {
   const strict = watch(t, 'branch', '--mr', '12', '--since', '2026-12-01T10:02:00Z', '--skew', '0', '--timeout', '0');
   assert.equal(strict.status, 3, strict.stderr);
 });
+
+// A fake `hc`: logs each call, runs `hc run`'s inner command to completion at
+// once, and answers wait/read/get from what that run left behind.
+const fakeHc = `#!/usr/bin/env python3
+import json, os, subprocess, sys
+state = os.environ["FAKE_GLAB_STATE"]
+argv = sys.argv[1:]
+end = argv.index("--") if "--" in argv else len(argv)
+args = [a for a in argv[:end] if a != "--json"] + argv[end:]
+open(os.path.join(state, "hc.log"), "a").write(json.dumps(args) + "\\n")
+cmd, rest = args[0], args[1:]
+if cmd == "get":
+    if rest[0] == os.environ["HC_TERMINAL_ID"]:
+        print(json.dumps({"address": rest[0], "labels": {"herdr.space": "sp1", "herdr.tab": "tb1", "where": "x"}}))
+    else:
+        print(json.dumps({"error": {"kind": "not_found"}}), file=sys.stderr)
+        sys.exit(3)
+elif cmd == "run":
+    inner = rest[rest.index("--") + 1:]
+    r = subprocess.run(inner, capture_output=True, text=True)
+    open(os.path.join(state, "hc.out"), "w").write(r.stdout + r.stderr)
+    open(os.path.join(state, "hc.code"), "w").write(str(r.returncode))
+    print(json.dumps({"address": "t9"}))
+elif cmd == "wait":
+    print(json.dumps({"reason": "exit", "ended": True, "exit_code": int(open(os.path.join(state, "hc.code")).read())}))
+elif cmd == "read":
+    print(open(os.path.join(state, "hc.out")).read())
+elif cmd == "rm":
+    print(json.dumps({"removed": rest[0]}))
+`;
+
+function watchHc(t, env, fixture, ...args) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-pipeline-hc-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'glab'), fakeGlab, { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'hc'), fakeHc, { mode: 0o755 });
+  const base = { ...process.env };
+  delete base.HC_TERMINAL_ID;
+  const r = spawnSync('python3', [script, '--project', 'project/ai', '--interval', '0', ...args], {
+    encoding: 'utf8',
+    env: {
+      ...base,
+      ...env,
+      PATH: `${dir}${path.delimiter}${process.env.PATH}`,
+      FAKE_GLAB_FIXTURE: path.join(fixtures, `${fixture}.json`),
+      FAKE_GLAB_STATE: dir,
+    },
+  });
+  const log = path.join(dir, 'hc.log');
+  r.calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : [];
+  return r;
+}
+
+test('--hc inside hc: watches in its own labeled terminal and keeps its exit code', { skip }, t => {
+  const r = watchHc(t, { HC_TERMINAL_ID: 't46' }, 'merged-result', '--mr', '12', '--since', '2026-12-01T10:00:00Z', '--hc');
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /Watching in hc terminal ci-ai-12/);
+  assert.match(r.stdout, /Pipeline #902 failed/);
+  assert.match(r.stdout, /Failed jobs:\n- phpunit/);
+  const run = r.calls.find((c) => c[0] === 'run');
+  assert.ok(run, JSON.stringify(r.calls));
+  const opts = run.slice(0, run.indexOf('--'));
+  for (const flag of ['--bg', '--outlive-parent', '--no-notify']) assert.ok(opts.includes(flag), flag);
+  assert.equal(opts[opts.indexOf('--name') + 1], 'ci-ai-12');
+  for (const label of ['herdr.space=sp1', 'herdr.tab=tb1', 'where=CI project/ai !12']) assert.ok(opts.includes(label), label);
+  const inner = run.slice(run.indexOf('--') + 1);
+  assert.ok(!inner.includes('--hc'), 'the inner watch must not start another terminal');
+  assert.ok(inner.includes('--mr') && inner.includes('2026-12-01T10:00:00Z'));
+  assert.deepEqual(r.calls.at(-1), ['rm', 'ci-ai-12']);
+});
+
+test('--hc outside hc: watches right here', { skip }, t => {
+  const r = watchHc(t, {}, 'detached', '--mr', '12', '--since', '2026-12-01T10:00:00Z', '--hc');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Pipeline #950 success/);
+  assert.deepEqual(r.calls, []);
+});
