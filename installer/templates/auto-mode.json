@@ -1,0 +1,19 @@
+{
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Drupal contribution: git.drupalcode.org is Drupal's GitLab and git.drupal.org is its SSH host. Issue forks live at issue/<project>-<nid> there; each is a per-issue scratch fork the user pushes their own work to.",
+      "Trusted read-only sources for Drupal work: www.drupal.org, git.drupalcode.org, packagist.org and the local DDEV sites under *.ddev.site."
+    ],
+    "allow": [
+      "$defaults",
+      "Pushing a branch, including --force-with-lease, to a Drupal issue fork (git.drupal.org:issue/<project>-<nid> or git.drupalcode.org/issue/<project>-<nid>) is allowed: it is the normal contribution step, the fork belongs to one issue, and the MR opens as a Draft a human reviews before it goes anywhere."
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Pushing to git.drupalcode.org project/* repositories needs an explicit request: project/ is the canonical module repository that releases are cut from.",
+      "Pushing to or opening MRs in git.drupalcode.org security/* repositories needs an explicit request: they hold fixes for unpublished security advisories.",
+      "Posting a comment, note, approval, merge or status change on drupal.org or git.drupalcode.org needs an explicit request: it is published in the user's name."
+    ]
+  }
+}

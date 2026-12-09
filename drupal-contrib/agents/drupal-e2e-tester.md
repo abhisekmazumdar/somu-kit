@@ -45,6 +45,9 @@ covered is not an acceptable report.
   re-resolved here
 - `<module_dir>` — resolved local module path (e.g. `<webroot>/modules/contrib/<project>`), already scoped to `<site>`
 - `<site-url>` — the DDEV site URL for `<site>` (from the workspace `.drupal-contrib/context.md`)
+- **Done when** — the pass/fail behavior the human agreed to on go. Test it
+  first, as its own scenario. If it fails, the verdict is FAIL, whatever else
+  passes.
 - **Manual testing steps** — the A8/B3 step list from `drupal-issue-agent`. This is
   the source script for the Playwright layer.
 - Changed-files list — what the diff touched, to focus coverage assessment
@@ -196,6 +199,7 @@ message back to the caller — it gets relayed to the human verbatim.
 ### Playwright e2e
 | Scenario | Result | Evidence |
 |---|---|---|
+| Done when: <the check> | PASS / FAIL | <actual output or screenshot> |
 | Happy path (admin) | PASS / FAIL | issues/<nid>/screenshots/e2e-….png |
 | Edge case — empty input | … | … |
 | Access control (no permission) | … | … |

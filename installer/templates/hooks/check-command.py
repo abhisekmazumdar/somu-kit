@@ -4,6 +4,12 @@
 Inspect commands without executing them. Recognizes Git global options,
 compound shell commands, and explicit shell -c wrappers. Does not resolve
 aliases, variable expansion, interactive stdin, or arbitrary script contents.
+
+One check reads Git state (config and refs only, never a command that runs
+repo code): a push to a Drupal issue fork needs a passing preflight.py stamp
+for the pushed commit. A push it can't resolve (no repo, unknown remote, a
+`cd` earlier in the command) is let through: it's a workflow gate, not a
+security boundary.
 """
 
 import fnmatch
@@ -11,6 +17,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 
 # Binaries that dump file contents (to the transcript, another file, or a
@@ -35,6 +42,11 @@ SECRET_DIR_NAMES = ('secrets', '.ssh', '.aws')
 # .env.example/.sample/.dist/.template/.defaults are common, non-secret
 # checked-in documentation of required vars — don't flag those.
 ENV_SAFE_SUFFIXES = ('.example', '.sample', '.dist', '.template', '.defaults', '.test')
+# Issue forks on git.drupalcode.org (git.drupal.org is the SSH alias).
+ISSUE_FORK = re.compile(r'git\.drupal(code)?\.org[:/]+issue/')
+PREFLIGHT_STAMP = 'somu-preflight'
+PUSH_VALUE_OPTIONS = {'-o', '--push-option', '--repo', '--receive-pack', '--exec'}
+CWD = None
 
 
 def is_secret_path(token):
@@ -64,6 +76,57 @@ def arguments(tokens, start, value_options):
         if option in value_options:
             i += 1
     return i
+
+
+def git_out(repo, *args):
+    """stdout of a read-only git call, or None if it fails."""
+    try:
+        result = subprocess.run(['git', '-C', repo, '-c', 'core.fsmonitor=false', *args],
+                                capture_output=True, text=True, timeout=5,
+                                env={**os.environ, 'GIT_TERMINAL_PROMPT': '0'})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def unpreflighted_push(tokens, start, sub, end):
+    """Reason to block a push to a Drupal issue fork that preflight.py didn't pass."""
+    repo = CWD or os.getcwd()
+    i = start
+    while i < sub:
+        if tokens[i] == '-C' and i + 1 < sub:
+            repo = os.path.join(repo, os.path.expanduser(tokens[i + 1]))
+            i += 1
+        i += 1
+    args, positional, i = tokens[sub + 1:end], [], 0
+    while i < len(args):
+        if args[i] in PUSH_VALUE_OPTIONS:
+            i += 1
+        elif not args[i].startswith('-'):
+            positional.append(args[i])
+        i += 1
+    if {'-d', '--delete'} & set(args) or not os.path.isdir(repo):
+        return None
+    remote = positional[0] if positional else (git_out(repo, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{push}') or '').split('/')[0]
+    if not remote:
+        return None
+    url = remote if ('/' in remote or ':' in remote) else (
+        git_out(repo, 'config', '--get', f'remote.{remote}.pushurl') or git_out(repo, 'config', '--get', f'remote.{remote}.url') or '')
+    if not ISSUE_FORK.search(url):
+        return None
+    sources = [spec.lstrip('+').split(':')[0] for spec in positional[1:]] or ['HEAD']
+    stamp_path = git_out(repo, 'rev-parse', '--git-path', PREFLIGHT_STAMP)
+    try:
+        with open(os.path.join(repo, stamp_path), encoding='utf-8') as f:
+            stamp = f.read().strip()
+    except (OSError, TypeError):
+        stamp = ''
+    for source in sources:
+        if source and git_out(repo, 'rev-parse', '--verify', '--quiet', source + '^{commit}') != stamp:
+            return ('This push to an issue fork has no passing preflight for the pushed commit. Run '
+                    'drupal-gitlab\'s preflight.py --repo <module-dir> --base origin/<target-branch>, '
+                    'fix what it reports, and push again (amending or rebasing needs a new run).')
+    return None
 
 
 def blocked(command, depth=0):
@@ -118,12 +181,18 @@ def blocked(command, depth=0):
             return 'Bulk checkout/restore can discard local changes.'
         if verb == 'push' and ('f' in short or '--force' in flags):
             return 'Use an explicitly approved --force-with-lease push instead of --force.'
+        if verb == 'push':
+            reason = unpreflighted_push(tokens, index + 1, sub, end)
+            if reason:
+                return reason
     return None
 
 
 def main():
     try:
         event = json.load(sys.stdin)
+        global CWD
+        CWD = event.get('cwd') if isinstance(event.get('cwd'), str) else None
         command = event.get('tool_input', {}).get('command')
         if not isinstance(command, str):
             raise ValueError('missing tool_input.command')

@@ -21,6 +21,9 @@ import sys
 # tests/principles.test.js keeps this list and those descriptions in step.
 PRINCIPLES = ('reuse-first', 'fix-root-causes', 'long-term-maintainability', 'prove-it-works', 'community-first')
 EVENTS = ('SessionStart', 'SubagentStart')
+# Subagents that only search, read or plan: none of the principles changes
+# what they return, so they start without the extra context.
+READ_ONLY_AGENTS = ('Explore', 'Plan', 'claude-code-guide', 'statusline-setup', 'web-fetch')
 HEADER = ("Working principles from the core plugin. Apply them throughout this task, "
           "whenever their situation comes up, without waiting to be asked. Each is also "
           "a skill of the same name with the same text.")
@@ -51,10 +54,12 @@ def principles_text(skills_dir):
 
 def main():
     try:
-        event = json.load(sys.stdin).get('hook_event_name', 'SessionStart')
+        payload = json.load(sys.stdin)
+        event = payload.get('hook_event_name', 'SessionStart')
+        agent = payload.get('agent_type', '')
     except (ValueError, AttributeError):
-        event = 'SessionStart'
-    if event not in EVENTS:
+        event, agent = 'SessionStart', ''
+    if event not in EVENTS or (event == 'SubagentStart' and agent in READ_ONLY_AGENTS):
         return 0
     root = os.environ.get('CLAUDE_PLUGIN_ROOT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     text = principles_text(os.path.join(root, 'skills'))

@@ -574,6 +574,12 @@ possible action>
 
 ### What I'll do on go
 
+**Done when:** <one pass/fail check of behavior, not of the diff: "<do X> →
+<Y happens>", plus what must not change if the fix could break it ("existing
+sessions survive"). Take it from the issue's steps to reproduce or expected
+result. If the issue states neither, write one and mark it `(proposed)` so the
+human corrects it before go. ➖ for review-only or docs-only runs.>
+
 <Numbered, specific to this issue — the exact run `drupal-issue-agent` will
 make. Example for an existing MR:>
 1. Full review of MR !<iid> → `issues/<nid>/review-<date>.md`
@@ -617,7 +623,7 @@ Once the human replies, delegate to the appropriate agent or skill:
 
 | Human says | Action |
 |---|---|
-| "go" / "review the MR" / "work on it" / "implement" / "fix it" | Invoke `drupal-issue-agent` with `<nid>`, the loaded context, `preapproved: yes`, and the "What I'll do on go" list (with any changes the human asked for) as its scope |
+| "go" / "review the MR" / "work on it" / "implement" / "fix it" | Invoke `drupal-issue-agent` with `<nid>`, the loaded context, `preapproved: yes`, the "What I'll do on go" list (with any changes the human asked for) as its scope, and its **Done when** check as `done_when` |
 | "test it" / "run the tests" / "verify in the browser" / "test locally" / "test this locally" / "run tests locally" | Invoke `drupal-issue-agent`'s Phase T flow: run local PHPUnit first (per the trigger's own local-testing intent), then proactively offer the `drupal-e2e-tester` browser e2e layer as a follow-up rather than waiting for a separate ask |
 | "catch me up" / "what's new" / "what happened" | Re-run Phase 2 for the latest live state and report only what changed since the record: the "New since" line and the `← was` markers, then ask what to do next |
 | "continue" / "pick up where we left off" | Re-read the Work Log, brief human on last session, ask what to do next |

@@ -112,6 +112,14 @@ After install:
 
 Hooks and permissions narrow what runs, but they're not a full security boundary. You still read every draft and review every MR.
 
+### Sandbox, push gate, and auto mode (Claude Code)
+
+`.claude/settings.json` turns on Claude Code's OS sandbox for shell commands. After go, the flow runs other people's module code (Composer scripts, test suites, linters), so whatever an approved command starts can't read `~/.ssh`, `~/.aws` or `~/.gnupg`, write outside the workspace, or reach hosts other than drupal.org, git.drupalcode.org, Packagist and `*.ddev.site`. `ddev` (Docker) and Git's SSH network commands (`push`, `fetch`, `pull`, `clone`, `ls-remote`) run outside it, since they need the Docker socket or your SSH key. The sandbox doesn't change which commands ask: `autoAllowBashIfSandboxed` is off.
+
+The command guard also refuses a push to an issue fork unless `drupal-gitlab`'s `preflight.py` passed on the pushed commit. Amend or rebase, and the preflight runs again.
+
+Auto mode trusts only the current repository at first, so it stops before pushing to an issue fork. Claude Code reads auto-mode rules from user settings only, never from a project, so the installer can't set them. Merge `installer/templates/auto-mode.json` into `~/.claude/settings.json` (and into each other `CLAUDE_CONFIG_DIR` you use). It allows issue-fork pushes. Pushes to `project/*` and `security/*`, and anything posted in your name, still need you to ask for them.
+
 ### Smoke-test the installed roles
 
 From a local clone, run `npm ci` and then `workspace=$(bash scripts/smoke-workspace.sh)`. The fixture installs both clients in copy mode, with two DDEV site configurations and a stub module. It needs no running DDEV or GitLab access.

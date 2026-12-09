@@ -4,6 +4,27 @@
     "pr": "",
     "sessionUrl": false
   },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "enableWeakerNetworkIsolation": true,
+    "excludedCommands": [
+      "ddev *",
+      "git push *", "git fetch *", "git pull *", "git clone *", "git ls-remote *",
+      "git -C * push *", "git -C * fetch *", "git -C * pull *", "git -C * ls-remote *",
+      "playwright-cli *"
+    ],
+    "filesystem": {
+      "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg"]
+    },
+    "network": {
+      "allowedDomains": [
+        "drupal.org", "www.drupal.org", "git.drupalcode.org",
+        "packagist.org", "repo.packagist.org",
+        "*.ddev.site", "localhost"
+      ]
+    }
+  },
   "permissions": {
     "allow": [
       "Bash(drupalorg *)",
@@ -68,6 +89,7 @@
       "Bash(GITLAB_HOST=git.drupalcode.org glab api *)",
       "Bash(python3 .claude/skills/drupal-gitlab/create_mr.py *)",
       "Bash(python3 .claude/skills/drupal-gitlab/check_text.py *)",
+      "Bash(python3 .claude/skills/drupal-gitlab/preflight.py *)",
       "Bash(python3 .claude/skills/drupal-gitlab/watch_pipeline.py *)",
       "Bash(date -u +*)",
       "Bash(cat *)",

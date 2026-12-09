@@ -205,7 +205,7 @@ MR conventions:
 - **Only your own MR, or with consent.** Don't push AI-written code into another contributor's MR unless they agreed (Drupal.org AI policy). Offer the fixes in a comment draft instead.
 - **Don't pull people in.** No `@`-mentions, assignees, or reviewers unless the human named them.
 - **Not for core.** `create_mr.py` refuses `project/drupal`: core's AGENTS.md leaves the commit message and MR text to the human.
-- **Plain ASCII.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/check_text.py --commits origin/<target>..HEAD --repo <module-dir>` before pushing (AI credit trailers, em dashes, curly quotes); `create_mr.py` checks the title and description itself.
+- **Plain ASCII.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/preflight.py --repo <module-dir> --base origin/<target>` before pushing: it runs `check_text.py --commits` (AI credit trailers, em dashes, curly quotes) plus the debug-call, TODO and conflict checks, and stamps the commit. The command guard refuses an issue-fork push without that stamp. `create_mr.py` checks the title and description itself.
 - Title: `{type}: #{issue-id} Short summary` — Conventional Commits format
 - Include `Closes #{issue-id}` in the description body
 - Always set `remove_source_branch: true`

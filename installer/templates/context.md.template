@@ -73,62 +73,9 @@ The README is the **long-term memory** for each issue. It persists across sessio
 
 ---
 
-## Coding standards (PHPCS / PHPCBF)
+## Coding standards and tests
 
-Each contrib module ships its own `phpcs.xml`. **Always detect and use it** — do not hardcode `--standard=Drupal` alone, as modules like `ai` add `DrupalPractice` too.
-
-The example below uses the default site's webroot. When working against a
-different site, substitute that site's Webroot from the table above.
-
-**Always run via `ddev exec`** — the container PHP version matches CI; host PHP may not.
-
-```bash
-ddev exec php vendor/bin/phpcs --standard={{DRUPAL_WEBROOT}}/modules/contrib/<module>/phpcs.xml <relative-path>
-ddev exec php vendor/bin/phpcbf --standard={{DRUPAL_WEBROOT}}/modules/contrib/<module>/phpcs.xml <relative-path>
-```
-
-Pass paths **relative to the Drupal root** — `ddev exec` runs from `/var/www/html`. Use the **`/drupal-coding-standards`** skill which handles root detection, config discovery, and path conversion automatically.
-
-If a module has no `phpcs.xml`, fall back to `--standard=Drupal --extensions=php,module,inc,install,test,profile,theme,info,engine,yml`.
-
-Walk **up** from the target file toward the project root to find the nearest `phpcs.xml` — submodules (e.g. `ai_agents/modules/ai_agents_views/`) inherit the parent module's config.
-
----
-
-## Running tests (PHPUnit)
-
-The examples below target the default site (`{{SITE_URL}}`, webroot
-`{{DRUPAL_WEBROOT}}`). Swap in the target site's Site URL and Webroot from
-the table above when testing against a different one — and `cd` into that
-site's root before the `ddev exec` call so DDEV picks the right container.
-
-**Unit tests** — no database needed:
-```bash
-ddev exec phpunit \
-  --bootstrap /var/www/html/{{DRUPAL_WEBROOT}}/core/tests/bootstrap.php \
-  /var/www/html/{{DRUPAL_WEBROOT}}/modules/contrib/<module>/tests/src/Unit
-```
-
-**Kernel and Functional tests** — require database and base URL:
-```bash
-ddev exec bash -c "
-  SIMPLETEST_BASE_URL={{SITE_URL}} \
-  SIMPLETEST_DB=mysql://db:db@db/db \
-  phpunit --bootstrap /var/www/html/{{DRUPAL_WEBROOT}}/core/tests/bootstrap.php \
-  /var/www/html/{{DRUPAL_WEBROOT}}/modules/contrib/<module>/tests/src/Kernel
-"
-```
-
-**Filter to a single test:**
-```bash
-ddev exec bash -c "
-  SIMPLETEST_BASE_URL={{SITE_URL}} \
-  SIMPLETEST_DB=mysql://db:db@db/db \
-  phpunit --bootstrap /var/www/html/{{DRUPAL_WEBROOT}}/core/tests/bootstrap.php \
-  --filter testMethodName \
-  /var/www/html/{{DRUPAL_WEBROOT}}/modules/contrib/<module>/tests/src
-"
-```
+Run PHP tooling inside the site's container (`ddev exec`): host PHP may not match CI. `/drupal-coding-standards` finds the module's own `phpcs.xml` (walking up from submodules) and runs PHPCS/PHPCBF; `/drupal-phpunit` has the PHPUnit commands and the `SIMPLETEST_*` variables. Kernel and Functional tests use the target site's URL from the table above.
 
 ---
 
@@ -143,16 +90,7 @@ Two CLI tools are required and both are installed:
 
 **`glab` must always be prefixed with `GITLAB_HOST=git.drupalcode.org`** when targeting the Drupal GitLab instance. It is authenticated — no token setup needed.
 
-`drupalorg-cli` also runs as an MCP server (configured in `.mcp.json` for Claude Code or `.codex/config.toml` for Codex) exposing
-read-only tools like `issue_show`, `mr_list`, `mr_diff`, `mr_status`,
-`gitlab_issue_show`. These work for classic (non-migrated) Drupal.org issues.
-For **migrated** issues (GitLab work items), any tool that resolves a project
-from `nid` alone (`mr_list`, `mr_status`, `mr_files`, `issue_get_fork`,
-`issue_show`) errors or returns empty/garbage data — the classic Drupal.org
-REST lookup can't map a migrated nid to its project. Only `gitlab_issue_show`
-(pass the full work-item URL) works correctly there. Prefer the Bash `drupalorg`
-and `glab` commands documented above for migrated-issue workflows until this is
-fixed upstream.
+`drupalorg-cli` also runs as an MCP server (`.mcp.json` for Claude Code, `.codex/config.toml` for Codex). On a **migrated** issue its nid-based tools (`mr_list`, `mr_status`, `mr_files`, `issue_get_fork`, `issue_show`) fail; only `gitlab_issue_show` with the full work-item URL works. Use the Bash `drupalorg` and `glab` commands there.
 
 ---
 
@@ -190,23 +128,4 @@ For a module to be available for git operations (checkout, branch, push), its di
 ## Skills and agents
 
 Skills live under `<skills-root>`, or in the `drupal` and `drupal-contrib` plugins when the workspace uses them (external skills stay under `<skills-root>`). Shared role procedures are installed in `.drupal-contrib/agents/`; the installer also generates each client's native agent definitions.
-
-### Agents
-- `drupal-issue-agent` — full lifecycle: MR review (Path A) and new issue implementation (Path B)
-- `drupal-e2e-tester` — dedicated test phase: PHPUnit via ddev + Playwright browser e2e; report-only, never edits code
-- `drupal-repo-setup` — sub-agent for git/module setup: clone, remote, checkout, worktree
-
-### Entry point skills
-- `drupal-issue-start` — **PRIMARY ENTRY POINT**: load/create issue record, fetch live context, present report and go checklist, wait for go
-- `drupal-issue-plan` — plan a feature request or meta issue into child issues (drafts only, uses `skateboard-mvp`)
-- `issue-record-update` — append timestamped session log to `issues/<nid>/README.md` (writes directly, no confirmation)
-- `issue-record-screenshot` — capture a browser screenshot into `issues/<nid>/screenshots/` using the connected browser session
-- `drupalorg-writing` — draft and save comments to `issues/<nid>/drafts/` (HTML for Drupal.org, GFM for GitLab)
-
-### Other key skills
-- `drupal-issue-reroll` — rebase a branch that conflicts with upstream, run checks, force-push (behind alone isn't a reason)
-- `drupal-coding-standards` — PHPCS/PHPCBF via ddev with automatic module config detection
-- `drupalorg-cli` — reference stub; run `drupalorg skill:get drupalorg-cli` before using any `drupalorg` command; pulled from `mglaman/drupalorg-cli` at setup time (not part of this package — update with `npx skills update`)
-- `ddev-expert` — ddev environment management, troubleshooting, container commands
-- `drupal-phpunit` — writing/modifying PHPUnit tests: test type selection, attributes, DDEV env vars
-- `playwright-cli` — browser automation for the e2e test phase; pulled from `microsoft/playwright-cli` at setup time (not part of this package — update with `npx skills update`)
+Both clients list the skills and agents with their descriptions. One rule they don't carry: before any `drupalorg` command, run `drupalorg skill:get drupalorg-cli` for the current command reference.

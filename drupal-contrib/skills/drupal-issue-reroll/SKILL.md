@@ -154,7 +154,7 @@ git -C <MODULE_PATH> rebase origin/<DEFAULT_BRANCH>
 
 ### Step 4: Run pre-push quality checks
 
-Do not push until both pass.
+Do not push until all three pass.
 
 **PHPCS:** Use the `drupal-coding-standards` skill on the module directory:
 ```
@@ -172,6 +172,14 @@ Skip if no `phpstan.neon` exists in the module root.
 If either check fails, fix it (PHPCBF, or the Edit tool for what PHPCBF
 can't fix), re-run the check, and record what changed for the Step 6 report.
 If it still fails after that, stop and report it — do not push failing code.
+
+**Preflight stamp:** last, on the rebased commit:
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/preflight.py --repo <MODULE_PATH> --base origin/<DEFAULT_BRANCH>
+```
+A rebase makes a new commit, and the command guard refuses a push to the
+issue fork without this stamp for it. A failure here (AI credit trailer,
+debug call, conflict) gets the same fix-or-stop as above.
 
 ### Step 5: Push
 

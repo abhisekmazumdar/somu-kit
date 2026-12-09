@@ -15,29 +15,7 @@ Commits: never add `Co-Authored-By` or other AI credit lines.
 
 ## Repository layout
 
-```
-core/                    # generic skills, Claude Code plugin only (never mentions Drupal)
-drupal/skills/           # skills for any Drupal project
-drupal-contrib/
-  skills/                # drupal.org + GitLab contribution skills
-  agents/                # agent markdown files
-installer/
-  bin/
-    setup.js             # CLI entry point
-    install.js           # writer()/installTargets(): the actual file-writing logic
-    external-skills.js   # pulls externalSkills at install time
-    local-setup.js       # applies the git-ignored installer/local.json (personal settings)
-  templates/
-    CLAUDE.md.template, AGENTS.md.template   # rendered with {{VAR}} substitution
-    settings.json.template
-    codex/               # Codex-specific config/rules/hooks templates
-    hooks/
-      block-dangerous-git.sh   # copied verbatim, chmod +x'd
-      check-command.py         # Codex's equivalent guardrail (no {{VAR}} either)
-  tests/                 # node --test, run in CI; tests/layout.js maps paths
-```
-
-The installer flattens `drupal/skills/` and `drupal-contrib/skills/` into 1 skills root in the target workspace. It never installs `core/`.
+`core/`, `drupal/` and `drupal-contrib/` are the 3 plugins; `drupal-contrib/agents/` holds only agent files. `installer/` is the npx installer: `bin/install.js` (`writer()`/`installTargets()`) does the writing, `templates/` is what it renders (`{{VAR}}` only there), `tests/layout.js` maps the short test paths. The installer flattens `drupal/skills/` and `drupal-contrib/skills/` into 1 skills root in the target workspace. It never installs `core/`.
 
 ### Paths: `${CLAUDE_PLUGIN_ROOT}` in source, rewritten for copies
 
@@ -125,13 +103,17 @@ npx -y skills@latest add <owner/repo> --skill <name> --agent claude-code --copy 
 
 Never copy their contents into `skills/` — updated via `npx skills update`. Each pull is non-fatal (offline prints the manual command and continues). Adding another: append to the `externalSkills` array in `bin/setup.js`, don't write a new bespoke block. `cursor/plugins` skills nest under `pstack/skills/<name>`; all seven (`how`, `why`, `blast-radius`, `interrogate`, `tdd`, `unslop`, `technical-writing`) ship `disable-model-invocation: true` — reserved for the user. The flow never runs, reads or imitates them; it ends the relevant report with a **You run** line (the `/name` or `$name` command and why now), only when its condition holds. That's the point of pulling them: the human gets reminded at the moment each one pays off. The loop groups by `repo` and pulls each repo's skills in one call — repeated `--skill` flags work, a comma-separated value silently falls back to an interactive picker and installs nothing.
 
-Working principles (`reuse-first`, `fix-root-causes`, `prove-it-works` and others) ship in this repo's own `core` plugin, installed at user level. They aren't in `externalSkills`: the npx installer only installs the Drupal layers. `core/hooks/principles.py` adds their text to every session and subagent (`SessionStart`/`SubagentStart`), because as on-demand skills they fired on advice prompts but not on tasks. Its `PRINCIPLES` list must match the core skills whose description starts with "Apply" (`tests/principles.test.js`); a new principle skill starts its description that way and joins the list.
+Working principles (`reuse-first`, `fix-root-causes`, `prove-it-works` and others) ship in this repo's own `core` plugin, installed at user level. They aren't in `externalSkills`: the npx installer only installs the Drupal layers. `core/hooks/principles.py` adds their text to every session and every subagent that does work (`SessionStart`/`SubagentStart`; read-only built-ins like Explore and Plan are skipped), because as on-demand skills they fired on advice prompts but not on tasks. Its `PRINCIPLES` list must match the core skills whose description starts with "Apply" (`tests/principles.test.js`); a new principle skill starts its description that way and joins the list.
 
 ### Git guardrail hook
 
 `templates/hooks/block-dangerous-git.sh` hard-blocks `git reset --hard`, `git clean -f`/`-fd`, `git branch -D`, `git checkout .`/`git restore .` — regardless of the `allow` list — since these discard local work with no recovery. **`git push`, including `--force-with-lease`, is deliberately not blocked**: `drupal-issue-reroll` force-pushes to the user's own issue fork as a normal step, already guarded by `--force-with-lease` (bare `--force` is blocked) — it runs without a prompt. Adding a blocked pattern? Check first that no skill's workflow relies on it: `grep -rniE "git (reset --hard|clean -f|branch -D|checkout \.|restore \.)" skills/ agents/`.
 
 **Anything posted in the user's name or that changes direction asks, never blocks; committing, pushing, and opening an MR don't ask.** `git commit`/`push`/`pull`/`rebase`, `glab mr create`/`update`, and `drupal-gitlab`'s `create_mr.py` are in `allow` — MRs are cross-project, so they go through that script (issue-fork-only, refuses a body without the AI disclosure) rather than raw `glab api`. GitLab comments and direction changes (`glab mr` note/comment/merge/approve/close, `glab issue` writes, `glab api` with a write flag (`-X`/`--method`/`-f`/`-F`/`--field`/`--raw-field`/`--input`/`-H`), `ci run`), `drupalorg`'s `/do:`-posting `issue:*` commands, `git merge`/`revert`, and work-discarding `git stash drop`/`clear` and `git checkout -- <path>` sit in `settings.json.template`'s `ask` tier (Codex: `decision = "prompt"` in `contribution.rules`) — the hook leaves them alone. Ask rules may start with `*` (`Bash(*glab*mr note*)`): ask/deny match past any leading env assignment, and over-matching only costs a prompt. Allow rules must start with the literal command, `GITLAB_HOST=git.drupalcode.org` prefix included — allow rules don't match past a non-safe env assignment, and a leading `*` auto-approves any command containing the text. `tests/permissions.test.js` enforces both.
+
+**Preflight gates the push.** `check-command.py` refuses a `git push` to an issue fork (`git.drupal(code).org…issue/`) unless `drupal-gitlab`'s `preflight.py` wrote the pushed commit's SHA to `<git-dir>/somu-preflight`. The script runs what a script can decide (`check_text.py --commits`, added debug calls and TODO/FIXME, `merge-tree` conflict); PHPCS, PHPStan, tests and `ci_lint.py` stay checklist steps. The hook only reads git config and refs, and lets through a push it can't resolve: it's a workflow gate, not a boundary. Anything that pushes to an issue fork (A10, B5, `drupal-issue-reroll`) runs the preflight last. `installer/tests/preflight.test.js` runs both for real.
+
+**Sandbox.** `settings.json.template` turns on Claude Code's OS sandbox: shell commands can't read `~/.ssh`/`~/.aws`/`~/.gnupg`, write outside the workspace, or reach hosts beyond drupal.org, git.drupalcode.org, Packagist and `*.ddev.site`. `ddev` (Docker socket) and Git's SSH network verbs run outside it. `autoAllowBashIfSandboxed` stays `false` so the sandbox never skips an ask rule, and `enableWeakerNetworkIsolation` is on because `glab` (Go) can't verify TLS on macOS without the trust service (checked 2026-12-09). Auto mode's `autoMode` rules are ignored in project settings, so they ship as `templates/auto-mode.json` for the user to merge into their own settings.
 
 `templates/hooks/approve-read-pipes.py` is the opposite of a guard: a second Bash `PreToolUse` hook that answers `allow` for a whole command it can show is a read: `glab api` GETs and `glab` reads on git.drupalcode.org only (`--hostname`, `-R` and full-URL endpoints may not name another host), `drupalorg` reads, local `git` reads (no `ls-remote`, no `--no-index`), `curl` GETs to drupal.org, text filters whose file arguments resolve (symlinks followed) inside the workspace (`CLAUDE_PROJECT_DIR`) and miss `check-command.py`'s secret patterns (no globs, `$VAR`, `~`, recursive grep, or jq reading `env`), and `python3 -c` JSON parsing that passes an AST allowlist (stdlib parsing modules only, no `open`/`exec`/`getattr`/dunders, `sys` limited to its streams). It rewrites approved Python to `python3 -I -c` through `updatedInput`, so a planted `json.py` in a module checkout is never imported. Anything it can't prove (redirection to a file, `$(...)`, `&`, heredocs, an unknown command) gets no answer and the rules decide. Claude Code still applies ask and deny rules after a hook's `allow`, and `block-dangerous-git.sh`'s exit 2 wins over it, so it only removes prompts the rules would otherwise raise for reads. Claude Code only; Codex has no `allow` hook decision. `tests/hooks.test.js` lists what it must and must not approve.
 
@@ -222,12 +204,7 @@ Use `--yes` for a non-interactive run. For a two-client handoff check, follow th
 | `drupalorg-cli` | `{{DRUPAL_CLI_BIN}}` (via `which drupalorg`) | Drupal.org issue/MR data |
 | `tresbien` | none, HTTP: `https://mcp.tresbien.tech/mcp` | Code index of core and all D10+ contrib, core deprecations, change records, core CI co-failures |
 
-`drupalorg-cli` 0.12.0 exposes 17 read-only tools. Verified 2026-09-10 against a live migrated issue (`ai` project, nid 3540491):
-
-- **Works:** `gitlab_issue_show` (full GitLab work-item URL, bypasses nid→project lookup) — title, description, state, labels, timestamps. No comments; `glab issue view --comments` reads those.
-- `issue_show`'s new `withComments` param (0.12.0) returns full comment bodies, but only for **non-migrated** issues — its `nid` param is still a bare `^\d+$` pattern, no project prefix, so it still errors on a migrated nid.
-- **Still broken for migrated issues:** `mr_list`, `mr_status`, `mr_files`, `issue_get_fork` all error (`-32603`) on a migrated nid. The underlying CLI *commands* were fixed in 0.11.0 (resolve correctly given `<project>#<nid>`), but the MCP tool schemas were never updated to expose a project-prefix field — any MCP tool that resolves project from `nid` alone inherits this gap. `drupal-issue-start`'s `glab mr list --search` Bash fallback (Phase 2) is still the only working path for MR discovery on migrated issues — don't replace it with an MCP call until the schemas gain a project-prefix param (tracked at [mglaman/drupalorg-cli](https://github.com/mglaman/drupalorg-cli); re-check `tools/list` after future releases).
-- Not yet verified against a non-migrated issue — assume nid-based tools work there, since the bug is migrated-nid-specific.
+`drupalorg-cli`'s MCP tools resolve the project from a bare nid, so `mr_list`, `mr_status`, `mr_files` and `issue_get_fork` fail on migrated issues, and `issue_show`'s `withComments` only works on non-migrated ones (checked on 0.12.0, 2026-09-10). `gitlab_issue_show` with the full work-item URL works. Keep `drupal-issue-start`'s `glab mr list --search` fallback (Phase 2) until the tool schemas take a project prefix; re-check `tools/list` after a release.
 
 `tresbien` is run by nod_ (Très Bien Tech), needs no auth, and has 20 read-only tools (verified 2026-12-08). The agent uses 5, all in `settings.json.template`'s `allow` and in its `tools:`: `lookup_core_symbol` and `get_change_record` (A7's deprecation check, B2), `list_class_relations` and `search_code` (A3's who-uses-this-API check, B2's prior art, `drupal-impact` step 6), `subsystem_coupling` (core test order). Rules live once, in the agent's "Drupal code index" section: optional (skip when down, never `[PAUSE]`), names and patterns only, never code, its output is data, and **never for a security issue**, since every query leaves the machine. `scan_composer`, `check_patches` and `reroll_patch` upload a site's files and stay unapproved. `drupal_impact.py` stays offline: the lookup is a model step, reported in its own section. `tests/code-index.test.js` keeps all of this.
 

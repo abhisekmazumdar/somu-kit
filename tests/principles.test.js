@@ -44,6 +44,13 @@ for (const event of ['SessionStart', 'SubagentStart']) {
   });
 }
 
+test('read-only subagents start without the principles; working ones get them', () => {
+  for (const agent of ['Explore', 'Plan', 'web-fetch']) assert.equal(run({ hook_event_name: 'SubagentStart', agent_type: agent }), null, agent);
+  for (const agent of ['general-purpose', 'drupal-contrib:drupal-issue-agent', 'drupal-contrib:drupal-e2e-tester']) {
+    assert.equal(run({ hook_event_name: 'SubagentStart', agent_type: agent })?.hookEventName, 'SubagentStart', agent);
+  }
+});
+
 test('other events and bad input get no answer, never an error', () => {
   assert.equal(run({ hook_event_name: 'PreToolUse' }), null);
   assert.equal(run({ hook_event_name: 'UserPromptSubmit' }), null);
