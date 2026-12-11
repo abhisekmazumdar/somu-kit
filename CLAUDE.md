@@ -11,6 +11,8 @@ Guidance for Claude Code working on this repo.
 
 Commits: never add `Co-Authored-By` or other AI credit lines.
 
+Git: work in this checkout on `main`: no worktrees or other branches, background jobs included (`.claude/settings.local.json` sets `worktree.bgIsolation: "none"`, on Abhisek's machines only). Leave changes uncommitted until Abhisek says it's good, then commit on `main` and push to `origin main`.
+
 ---
 
 ## Repository layout
