@@ -62,9 +62,17 @@ def is_secret_path(token):
 
 
 def segment_end(tokens, start):
-    """Index of the next shell-punctuation token (;, &&, |, ...), or the end."""
-    return next((j for j in range(start, len(tokens))
+    """Index of the next shell-punctuation token (;, &&, |, ...), or the end.
+
+    shlex splits a redirection like 2>&1 into '2', '>&', '1': the file
+    descriptor before a redirection operator belongs to the redirection, not
+    to the command's arguments.
+    """
+    end = next((j for j in range(start, len(tokens))
                 if tokens[j] and all(c in ';&|()<>\n' for c in tokens[j])), len(tokens))
+    if start < end < len(tokens) and tokens[end][0] in '<>' and tokens[end - 1].isdigit():
+        end -= 1
+    return end
 
 
 def arguments(tokens, start, value_options):

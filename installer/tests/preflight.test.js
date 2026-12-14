@@ -62,10 +62,13 @@ test('an issue-fork push needs a preflight stamp for the pushed commit', { skip 
   assert.equal(push(root, 'git -C mod push ai-123 HEAD'), 0);
   assert.equal(push(root, 'git -C mod push --force-with-lease ai-123 fix'), 0);
   assert.equal(push(mod, 'git push ai-123 HEAD:fix'), 0, 'cwd from the hook input');
+  assert.equal(push(root, 'git -C mod push ai-123 HEAD:fix 2>&1 | tail -4'), 0, 'a redirection fd is not a refspec');
+  assert.equal(push(root, 'git -C mod push ai-123 HEAD:fix 2>/dev/null'), 0, 'a redirection fd is not a refspec');
   assert.equal(push(root, 'bash -c "git -C mod push ai-123 HEAD"'), 0);
 
   git(mod, 'commit', '-q', '--amend', '-m', 'Fix the thing better');
   assert.equal(push(root, 'git -C mod push --force-with-lease ai-123 HEAD'), 2, 'an amend needs a new run');
+  assert.equal(push(root, 'git -C mod push --force-with-lease ai-123 HEAD 2>&1'), 2, 'a redirection does not skip the check');
 });
 
 test('preflight fails on debug calls, added TODOs and AI credit, and drops the stamp', { skip }, (t) => {
