@@ -281,7 +281,6 @@ These work in issue/MR descriptions, comments, and CLI `--assignee`/`--reviewer`
 
 ## Tips
 
-- Add `--web` to any command to open the result in the browser
 - Add `-o json` for JSON output when scripting
 - Add `--yes` to skip confirmation prompts
 - Never `WebFetch` GitLab URLs — extract the IID and use `glab` instead

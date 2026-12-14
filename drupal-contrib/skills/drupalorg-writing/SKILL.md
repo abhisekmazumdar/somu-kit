@@ -173,22 +173,6 @@ issues/<nid>/drafts/YYYY-MM-DD-HHmmss-<label>.md
 - GitLab (migrated) queues: file content is GitLab Flavored Markdown, pasted as-is.
 - Drupal.org (non-migrated) queues: file content is the HTML source, pasted as-is.
 
----
-
-## After saving: open in the editor
-
-After the file is written, try to open it in the user's editor so they can
-review/paste from it directly:
-
-1. If running inside VS Code (or a VS Code-family editor: Cursor, Windsurf) —
-   detected via `TERM_PROGRAM=vscode` or the `code` CLI being on `PATH` — run
-   `code <path-to-file>`.
-2. Otherwise, if a `.git` editor or `$EDITOR`/`$VISUAL` env var is set and
-   resolves to a GUI editor with a CLI launcher (e.g. `subl`, `idea`, `zed`),
-   use that command instead.
-3. If no supported editor can be detected, skip silently — do not print an
-   error, just report the file path.
-
 Then tell the user only:
 ```
 Draft saved to issues/<nid>/drafts/<filename>.md

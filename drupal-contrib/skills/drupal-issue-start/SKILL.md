@@ -503,16 +503,6 @@ yourself: short sentences, concrete nouns, no filler ("leverages", "robust",
 for explicit user invocation, so never run them here; they're offered for
 drafted comments instead (`drupalorg-writing`).
 
-### Opening the record in the connected IDE
-
-After the README is written or updated, open it in the connected IDE:
-```bash
-code issues/<nid>/README.md
-```
-Best-effort only — if `code` isn't on PATH (no VS Code CLI installed, or a
-different editor is connected), skip silently and continue; this never
-blocks the rest of the phase.
-
 Add an entry to `## Related Issues` for every issue the backlink scan found
 that isn't already listed, whether the record is new or existing:
 ```
