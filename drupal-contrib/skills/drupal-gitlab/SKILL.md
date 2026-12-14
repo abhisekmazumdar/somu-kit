@@ -47,7 +47,7 @@ When unsure of a flag or subcommand, use `glab --help` or `glab <subcommand> --h
 | SSH git operations — push, fetch, clone | `git.drupal.org` |
 
 - **API writes to the wrong hostname downgrade silently.** A `glab api` write sent with `--hostname git.drupal.org` gets redirected and downgraded to a GET — `HTTP 200` with a collection list instead of `201 Created`, no error raised. Confirm writes by checking for `201` (`-i`), not a bare `200`.
-- **SSH remotes use `git@git.drupal.org:…`**, the host drupal.org's issue fork instructions give. `git.drupalcode.org` also answers SSH (checked Nov 2026), but keep 1 host so remotes match across tools.
+- **SSH remotes use `git@git.drupal.org:…`**, the host drupal.org's issue fork instructions give. Never use the `git.drupalcode.org` host for SSH: its port 22 can time out while `git.drupal.org` answers (seen Dec 2026). For a push or `ls-remote` without a named remote, type the `git@git.drupal.org:issue/<project>-<issue-id>.git` URL, not the `https://` one: HTTPS pushes need a stored credential with write access, which an agent session often lacks.
 
 ```bash
 # glab commands always resolve git.drupalcode.org via --repo/-R
