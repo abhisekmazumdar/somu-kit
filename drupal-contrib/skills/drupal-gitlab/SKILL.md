@@ -240,10 +240,18 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/watch_pipeline.py --project p
 ```
 
 Exit 0 passed, 1 failed, 2 error, 3 timed out; it prints the failed job links.
-For a long watch in the background, add `--hc`: inside a herdr-core terminal
-it runs the watch in a `ci-<project>-<mr>` terminal of its own, which survives
-the session and shows in the Herdr app, then exits with that watch's code.
-Outside herdr-core it is ignored.
+For a long watch in the background, add `--hc` as the last argument: inside a
+herdr-core terminal it runs the watch in a `ci-<project>-<mr>` terminal of its
+own, which survives the session and shows in the Herdr app, then exits with
+that watch's code. Outside herdr-core it is ignored. Only a command ending in
+`--hc` runs outside Claude Code's sandbox, which is what lets it reach `hc`.
+
+`hc_job.py` does the same for a long PHPUnit run:
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/hc_job.py --cwd <drupal-path> --name <project>-kernel -- ddev exec env SIMPLETEST_DB=... phpunit ...`
+runs it in a `test-<name>` terminal inside herdr-core, right here anywhere
+else, and exits with its code. Call it from the workspace root (`--cwd` is
+where `ddev` runs) so the allow rule matches. It refuses anything but
+`ddev exec [env SIMPLETEST_*=...] phpunit ...`, since it runs outside the sandbox.
 Details: [references/ci-cd.md](references/ci-cd.md).
 
 **Note:** `glab ci run` does not work on git.drupalcode.org — pipeline triggers are blocked. Re-run CI by pushing a new commit (or `git commit --allow-empty`).

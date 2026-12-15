@@ -751,7 +751,7 @@ Never proceed past a pause on the user's behalf. The loop ends only when an agen
 
 `drupal-issue-agent` waits at most 9 minutes for CI. If its final report has a
 `Watch:` line, the pipeline was still running: relay the report as usual, then
-run that command with `--hc` added in the background (Claude Code's
+run that command with `--hc` added at the end, in the background (Claude Code's
 `run_in_background`) so the human isn't held up. Inside a herdr-core terminal,
 `--hc` moves the watch into a `ci-<project>-<mr>` terminal of its own that
 outlives this session and shows in the Herdr app; anywhere else it changes

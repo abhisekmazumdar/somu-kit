@@ -346,13 +346,18 @@ function localPaths(skillsRoot) {
 // Plugin mode: scripts run from Claude Code's plugin cache, whose path holds
 // the version. Each `.claude/skills/<skill>/<script>` rule gets a twin per
 // config dir that matches any cached version of the plugin that ships <skill>.
+// Rules are permission rules (`Bash(python3 ...)`) or bare sandbox
+// excludedCommands patterns (`python3 ...`); a twin keeps its rule's form.
 function pluginRules(rules, skillPlugin, configDirs) {
   const out = [];
   for (const rule of rules) {
     out.push(rule);
-    const m = rule.match(/^Bash\(python3 \.claude\/skills\/([a-z0-9-]+)\/(.+)\)$/);
-    if (m && skillPlugin[m[1]]) {
-      for (const dir of configDirs) out.push(`Bash(python3 ${dir}/plugins/cache/somu-kit/${skillPlugin[m[1]]}/*/skills/${m[1]}/${m[2]})`);
+    const m = rule.match(/^(Bash\()?python3 \.claude\/skills\/([a-z0-9-]+)\/(.+?)(\))?$/);
+    if (m && Boolean(m[1]) === Boolean(m[4]) && skillPlugin[m[2]]) {
+      for (const dir of configDirs) {
+        const twin = `python3 ${dir}/plugins/cache/somu-kit/${skillPlugin[m[2]]}/*/skills/${m[2]}/${m[3]}`;
+        out.push(m[1] ? `Bash(${twin})` : twin);
+      }
     }
   }
   return out;
@@ -425,6 +430,7 @@ function installTargets({ cwd, packageRoot, skillSources, agentsDir, targets, ou
           .map(name => [name, path.basename(path.dirname(root))])));
         const configDirs = pluginConfigDirs();
         for (const tier of ['allow', 'ask']) settings.permissions[tier] = pluginRules(settings.permissions[tier], skillPlugin, configDirs);
+        settings.sandbox.excludedCommands = pluginRules(settings.sandbox.excludedCommands, skillPlugin, configDirs);
       }
       output.write('.claude/settings.json', JSON.stringify(settings, null, 2) + '\n');
       const mcp = JSON.parse(fs.readFileSync(path.join(packageRoot, 'templates/mcp.json.template'), 'utf8'));

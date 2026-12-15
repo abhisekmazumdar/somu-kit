@@ -60,6 +60,7 @@ const reads = [
   'git status', 'git checkout feature', 'git stash list',
   'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12 --since 2026-12-01T10:00:00Z',
   'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12 --since 2026-12-01T10:00:00Z --hc',
+  'python3 .claude/skills/drupal-gitlab/hc_job.py --name ai-unit -- ddev exec phpunit tests/src/Unit',
   'date -u +%Y-%m-%dT%H:%M:%SZ',
 ];
 // Code goes out without a prompt; only posts in the user's name and direction changes ask.
@@ -93,6 +94,17 @@ test('sandbox isolates shell commands without changing the permission tiers', ()
   for (const command of ['git commit -m fix', 'git -C module rebase origin/1.x', 'vendor/bin/phpcs src', 'composer install']) {
     assert.ok(!excluded(command), `${command} stays sandboxed`);
   }
+  // hc runs programs outside the sandbox, so sandboxed commands never get its
+  // socket. Only these two scripts reach it, each checking its own arguments:
+  // hc_job.py runs nothing but `ddev exec ... phpunit`, which runs outside anyway.
+  for (const command of [
+    'python3 .claude/skills/drupal-gitlab/hc_job.py --name ai-unit -- ddev exec phpunit tests/src/Unit',
+    'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12 --hc',
+  ]) assert.ok(excluded(command), command);
+  for (const command of [
+    'python3 .claude/skills/drupal-gitlab/watch_pipeline.py --project project/ai --mr 12',
+    'hc run --bg -- sh', 'hc ls',
+  ]) assert.ok(!excluded(command), `${command} stays sandboxed`);
   for (const host of ['www.drupal.org', 'git.drupalcode.org', 'packagist.org']) assert.ok(sandbox.network.allowedDomains.includes(host), host);
 });
 

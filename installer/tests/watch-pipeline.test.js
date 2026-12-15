@@ -114,35 +114,7 @@ test('--skew lets a local clock run ahead of GitLab\'s', { skip }, t => {
   assert.equal(strict.status, 3, strict.stderr);
 });
 
-// A fake `hc`: logs each call, runs `hc run`'s inner command to completion at
-// once, and answers wait/read/get from what that run left behind.
-const fakeHc = `#!/usr/bin/env python3
-import json, os, subprocess, sys
-state = os.environ["FAKE_GLAB_STATE"]
-argv = sys.argv[1:]
-end = argv.index("--") if "--" in argv else len(argv)
-args = [a for a in argv[:end] if a != "--json"] + argv[end:]
-open(os.path.join(state, "hc.log"), "a").write(json.dumps(args) + "\\n")
-cmd, rest = args[0], args[1:]
-if cmd == "get":
-    if rest[0] == os.environ["HC_TERMINAL_ID"]:
-        print(json.dumps({"address": rest[0], "labels": {"herdr.space": "sp1", "herdr.tab": "tb1", "where": "x"}}))
-    else:
-        print(json.dumps({"error": {"kind": "not_found"}}), file=sys.stderr)
-        sys.exit(3)
-elif cmd == "run":
-    inner = rest[rest.index("--") + 1:]
-    r = subprocess.run(inner, capture_output=True, text=True)
-    open(os.path.join(state, "hc.out"), "w").write(r.stdout + r.stderr)
-    open(os.path.join(state, "hc.code"), "w").write(str(r.returncode))
-    print(json.dumps({"address": "t9"}))
-elif cmd == "wait":
-    print(json.dumps({"reason": "exit", "ended": True, "exit_code": int(open(os.path.join(state, "hc.code")).read())}))
-elif cmd == "read":
-    print(open(os.path.join(state, "hc.out")).read())
-elif cmd == "rm":
-    print(json.dumps({"removed": rest[0]}))
-`;
+const fakeHc = fs.readFileSync(path.join(__dirname, 'fixtures/fake-hc.py'), 'utf8');
 
 function watchHc(t, env, fixture, ...args) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-pipeline-hc-'));
@@ -159,6 +131,7 @@ function watchHc(t, env, fixture, ...args) {
       PATH: `${dir}${path.delimiter}${process.env.PATH}`,
       FAKE_GLAB_FIXTURE: path.join(fixtures, `${fixture}.json`),
       FAKE_GLAB_STATE: dir,
+      FAKE_HC_STATE: dir,
     },
   });
   const log = path.join(dir, 'hc.log');
@@ -169,7 +142,7 @@ function watchHc(t, env, fixture, ...args) {
 test('--hc inside hc: watches in its own labeled terminal and keeps its exit code', { skip }, t => {
   const r = watchHc(t, { HC_TERMINAL_ID: 't46' }, 'merged-result', '--mr', '12', '--since', '2026-12-01T10:00:00Z', '--hc');
   assert.equal(r.status, 1, r.stderr);
-  assert.match(r.stdout, /Watching in hc terminal ci-ai-12/);
+  assert.match(r.stdout, /Running in hc terminal ci-ai-12/);
   assert.match(r.stdout, /Pipeline #902 failed/);
   assert.match(r.stdout, /Failed jobs:\n- phpunit/);
   const run = r.calls.find((c) => c[0] === 'run');
@@ -189,4 +162,19 @@ test('--hc outside hc: watches right here', { skip }, t => {
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /Pipeline #950 success/);
   assert.deepEqual(r.calls, []);
+});
+
+test('--hc where the hc core is out of reach (sandbox): watches right here', { skip }, t => {
+  const r = watchHc(t, { HC_TERMINAL_ID: 't46', FAKE_HC_DOWN: '1' }, 'detached', '--mr', '12', '--since', '2026-12-01T10:00:00Z', '--hc');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /hc core not reachable \(cannot open core start lock.*\): running here instead/);
+  assert.match(r.stdout, /Pipeline #950 success/);
+  assert.ok(!r.calls.some((c) => c[0] === 'run'), JSON.stringify(r.calls));
+});
+
+test('importing hc_job leaves no __pycache__ in the skill folder', { skip }, t => {
+  const cache = path.join(path.dirname(script), '__pycache__');
+  fs.rmSync(cache, { recursive: true, force: true });
+  watch(t, 'detached', '--mr', '12', '--since', '2026-12-01T10:00:00Z');
+  assert.ok(!fs.existsSync(cache), 'installs copy skill folders as they are');
 });

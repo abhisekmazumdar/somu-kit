@@ -94,15 +94,23 @@ skill for env vars and the Functional dual-container trap.
 
 ```bash
 # Unit (no DB)
-ddev exec phpunit --bootstrap /var/www/html/<webroot>/core/tests/bootstrap.php \
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/hc_job.py --cwd <drupal-path> --name <project>-unit -- \
+  ddev exec phpunit --bootstrap /var/www/html/<webroot>/core/tests/bootstrap.php \
   /var/www/html/<webroot>/modules/contrib/<project>/tests/src/Unit --testdox 2>&1 | tail -40
 
 # Kernel / Functional (DB + base URL)
-ddev exec bash -c "SIMPLETEST_BASE_URL=<site-url> \
-  SIMPLETEST_DB=mysql://db:db@db/db \
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/hc_job.py --cwd <drupal-path> --name <project>-kernel -- \
+  ddev exec env SIMPLETEST_BASE_URL=<site-url> SIMPLETEST_DB=mysql://db:db@db/db \
   phpunit -c /var/www/html/<webroot>/core/phpunit.xml.dist \
-  /var/www/html/<webroot>/modules/contrib/<project>/tests/src --testdox 2>&1" | tail -60
+  /var/www/html/<webroot>/modules/contrib/<project>/tests/src --testdox 2>&1 | tail -60
 ```
+
+`hc_job.py` runs the command as given. Inside a herdr-core terminal it runs
+it in a `test-<name>` terminal that shows in the Herdr app and survives a
+dropped session (`hc read test-<name>`); anywhere else it runs it right here.
+It only accepts `ddev exec [env SIMPLETEST_*=...] phpunit ...`, so keep
+variables in `env`, not `bash -c`. Call it from the workspace root: `--cwd`
+is where `ddev` runs, so no `cd` into the site first.
 
 When **affected tests** were passed, run those files first, each by path
 with the matching command above (Unit without DB, the rest with it), and

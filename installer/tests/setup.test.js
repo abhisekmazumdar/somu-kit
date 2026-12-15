@@ -249,6 +249,9 @@ test('plugin mode leaves skills and agents to the plugins and approves their cac
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/create_mr.py *)`));
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/watch_pipeline.py *)`));
   assert.ok(allow.includes(`Bash(python3 ${configDir}/plugins/cache/somu-kit/drupal/*/skills/drupal-coding-standards/ci_lint.py *)`));
+  const excluded = JSON.parse(read(cwd, '.claude/settings.json')).sandbox.excludedCommands;
+  assert.ok(excluded.includes(`python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/hc_job.py *`));
+  assert.ok(excluded.includes(`python3 ${configDir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/watch_pipeline.py * --hc`));
   // Every account that may open the workspace, not only the installer's own.
   for (const dir of [path.join(home, '.claude'), path.join(home, '.claude-work')]) {
     assert.ok(allow.includes(`Bash(python3 ${dir}/plugins/cache/somu-kit/drupal-contrib/*/skills/drupal-gitlab/check_text.py *)`), dir);
