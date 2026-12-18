@@ -10,7 +10,7 @@ const quote = value => `'${value.replace(/'/g, "'\\''")}'`;
 const escapeRe = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function options(args) {
-  const result = { target: null, dryRun: false, yes: false, skipExternal: false, plugins: null };
+  const result = { target: null, dryRun: false, yes: false, skipExternal: false, plugins: null, fresh: false };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--target') result.target = args[++i];
@@ -21,6 +21,7 @@ function options(args) {
     else if (arg === '--dry-run') result.dryRun = true;
     else if (arg === '--yes') result.yes = true;
     else if (arg === '--skip-external') result.skipExternal = true;
+    else if (arg === '--fresh') result.fresh = true;
     else if (arg === '--plugins') result.plugins = true;
     else if (arg === '--no-plugins') result.plugins = false;
     else if (arg === '--help' || arg === '-h') result.help = true;
@@ -83,7 +84,9 @@ function localOverrides(value) {
   });
 }
 
-function writer(cwd, previous = {}, dryRun = false, overrides = []) {
+// `fresh`: a hand-edited preserved file gets the shipped version instead of
+// a proposal, unless `localOverrides` lists it.
+function writer(cwd, previous = {}, dryRun = false, overrides = [], { fresh = false } = {}) {
   const files = { ...previous };
   const log = { copied: [], identical: [], conflicts: [] };
   const overridden = relative => overrides.some(entry => entry.endsWith('/') ? relative.startsWith(entry) : relative === entry);
@@ -116,11 +119,13 @@ function writer(cwd, previous = {}, dryRun = false, overrides = []) {
       if (mode && !dryRun) fs.chmodSync(destination, mode);
       return;
     }
-    if (linked || (exists && (old === null || previous[relative] !== hash(old)))) {
-      propose(relative, content, mode, 'preserved');
+    const edited = exists && (old === null || previous[relative] !== hash(old));
+    const replace = edited && fresh && old !== null && !overridden(relative);
+    if (linked || (edited && !replace)) {
+      propose(relative, content, mode, overridden(relative) ? 'local override kept' : 'preserved');
       return;
     }
-    log.copied.push(relative);
+    log.copied.push(replace ? `${relative} (replaced a local edit: --fresh)` : relative);
     files[relative] = hash(content);
     if (!dryRun) {
       fs.mkdirSync(path.dirname(destination), { recursive: true });

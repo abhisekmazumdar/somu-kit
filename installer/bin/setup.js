@@ -8,7 +8,8 @@ const readline = require('readline');
 const { execSync } = require('child_process');
 const { parse } = require('yaml');
 const { installExternal } = require('./external-skills');
-const { applyLocal } = require('./local-setup');
+const { applyLocal, readLocal } = require('./local-setup');
+const { updatePlugins } = require('./plugin-update');
 const { options, readState, localOverrides, writer, installTargets, symlinkAncestor } = require('./install');
 
 const PACKAGE_ROOT = path.join(__dirname, '..');
@@ -129,9 +130,10 @@ function findBin(name) {
 
 async function main() {
   if (cli.help) {
-    console.log('Usage: somu-kit [--target claude-code|codex|both] [--plugins|--no-plugins] [--yes] [--dry-run] [--skip-external]');
+    console.log('Usage: somu-kit [--target claude-code|codex|both] [--plugins|--no-plugins] [--fresh] [--yes] [--dry-run] [--skip-external]');
     console.log('--yes accepts detected defaults; --dry-run previews without writes or downloads.');
     console.log('--plugins: Claude Code loads the skills and agents from the drupal and drupal-contrib plugins; setup writes only the workspace config. Remembered until --no-plugins.');
+    console.log('--fresh: replace hand-edited config files with the shipped versions (except localOverrides), clear old proposals, and update the somu-kit Claude Code plugins. Default when local.json has "fresh": true.');
     return;
   }
   console.log('\nDrupal contribution toolkit setup\n');
@@ -142,7 +144,10 @@ async function main() {
   if (!Array.isArray(targets) || !targets.length || targets.some(target => !['claude-code', 'codex'].includes(target))) throw new Error('Invalid targets in installation state');
   const plugins = cli.plugins ?? Boolean(state.plugins);
   const overrides = localOverrides(state.localOverrides);
-  const output = writer(CWD, state.files, cli.dryRun, overrides);
+  const fresh = cli.fresh || Boolean(readLocal(LOCAL_FILE)?.fresh);
+  const proposals = path.join(CWD, '.drupal-contrib', 'proposals');
+  if (fresh && !cli.dryRun && !symlinkAncestor(CWD, proposals)) fs.rmSync(proposals, { recursive: true, force: true });
+  const output = writer(CWD, state.files, cli.dryRun, overrides, { fresh });
   const log = output.log;
 
   if (!findBin('python3')) console.log('Warning: Python 3 is required for the command guard; hooks will block shell calls until it is installed.');
@@ -313,6 +318,7 @@ async function main() {
   });
 
   const local = applyLocal({ cwd: CWD, file: LOCAL_FILE, targets, dryRun: cli.dryRun });
+  const pluginUpdates = fresh && targets.includes('claude-code') ? updatePlugins({ cwd: CWD, dryRun: cli.dryRun }) : [];
 
   // ── Summary ────────────────────────────────────────────────────────────────
   console.log('\n── Summary ──────────────────────────────────────────────────');
@@ -330,6 +336,11 @@ async function main() {
   if (local.length) {
     console.log('\nLocal settings (local.json):');
     for (const f of local) console.log(`  +  ${f}`);
+  }
+
+  if (pluginUpdates.length) {
+    console.log('\nsomu-kit plugins updated (--fresh; restart open sessions):');
+    for (const line of pluginUpdates) console.log(line.startsWith('!') ? `  ${line}` : `  ✓  ${line}`);
   }
 
   if (log.conflicts.length) {

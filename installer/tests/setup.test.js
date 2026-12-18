@@ -360,3 +360,90 @@ test('offline external pulls are non-fatal and custom skill metadata survives', 
   assert.equal(read(cwd, '.agents/skills/custom/agents/openai.yaml'), metadata);
   assert.equal(fs.existsSync(path.join(cwd, '.agents/skills/missing')), false);
 });
+
+// --fresh shells out to `claude`: give it a fake one and a throwaway HOME so a
+// test run never touches the developer's real plugins.
+function freshEnv(t, cwd, installed = {}) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'somu-home-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const bin = path.join(home, 'bin');
+  fs.mkdirSync(bin);
+  const calls = path.join(home, 'calls.log');
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho "\${CLAUDE_CONFIG_DIR:-default} $*" >> ${JSON.stringify(calls)}\n`, { mode: 0o755 });
+  for (const [dir, plugins] of Object.entries(installed)) {
+    put(home, `${dir}/plugins/marketplaces/somu-kit/.keep`, '');
+    put(home, `${dir}/plugins/installed_plugins.json`, JSON.stringify({ version: 2, plugins }));
+  }
+  const env = { ...process.env, HOME: home, PATH: `${bin}${path.delimiter}${process.env.PATH}`, DRUPAL_CONTRIB_LOCAL: path.join(cwd, '.no-local.json') };
+  delete env.CLAUDE_CONFIG_DIR;
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [src('bin/setup.js'), '--yes', '--skip-external', ...args], { cwd, encoding: 'utf8', timeout: 15000, env });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    return result.stdout;
+  };
+  return { home, env, run, calls: () => (fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : []) };
+}
+
+test('--fresh replaces hand-edited config, keeps localOverrides and clears old proposals', t => {
+  const cwd = workspace(t);
+  fs.mkdirSync(path.join(cwd, 'web'));
+  const { run } = freshEnv(t, cwd);
+  run();
+  const shipped = { settings: read(cwd, '.claude/settings.json'), context: read(cwd, '.drupal-contrib/context.md') };
+  put(cwd, '.claude/settings.json', '{"hand": "edited"}\n');
+  put(cwd, '.drupal-contrib/context.md', 'my own context\n');
+  run();
+  assert.equal(read(cwd, '.claude/settings.json'), '{"hand": "edited"}\n', 'without --fresh an edit is kept');
+  assert.ok(fs.existsSync(path.join(cwd, '.drupal-contrib/proposals/.claude/settings.json')));
+  const state = JSON.parse(read(cwd, '.drupal-contrib/install.json'));
+  state.localOverrides = ['.drupal-contrib/context.md'];
+  put(cwd, '.drupal-contrib/install.json', JSON.stringify(state));
+  const out = run('--fresh');
+  assert.equal(read(cwd, '.claude/settings.json'), shipped.settings);
+  assert.match(out, /settings\.json \(replaced a local edit: --fresh\)/);
+  assert.equal(read(cwd, '.drupal-contrib/context.md'), 'my own context\n', 'an override survives --fresh');
+  assert.match(out, /context\.md \(local override kept; proposal/);
+  assert.ok(!fs.existsSync(path.join(cwd, '.drupal-contrib/proposals/.claude/settings.json')), 'old proposals are cleared');
+  assert.equal(read(cwd, '.drupal-contrib/proposals/.drupal-contrib/context.md'), shipped.context);
+});
+
+test('--fresh updates somu-kit plugins in every account folder, for user scope and this workspace', t => {
+  const cwd = workspace(t);
+  fs.mkdirSync(path.join(cwd, 'web'));
+  const { run, calls, home } = freshEnv(t, cwd, {
+    '.claude': {
+      'core@somu-kit': [{ scope: 'user' }, { scope: 'local', projectPath: cwd }, { scope: 'local', projectPath: '/elsewhere' }],
+      'other@market': [{ scope: 'user' }],
+    },
+    '.claude-ds': { 'drupal@somu-kit': [{ scope: 'user' }] },
+  });
+  const out = run('--fresh');
+  assert.deepEqual(calls().map(line => line.replace(fs.realpathSync(home), '~').replace(home, '~')), [
+    'default plugin marketplace update somu-kit',
+    'default plugin update core@somu-kit --scope user',
+    'default plugin update core@somu-kit --scope local',
+    '~/.claude-ds plugin marketplace update somu-kit',
+    '~/.claude-ds plugin update drupal@somu-kit --scope user',
+  ]);
+  assert.match(out, /somu-kit plugins updated/);
+});
+
+test('local.json "fresh": true makes every run fresh; no flag and no local.json leaves plugins alone', t => {
+  const cwd = workspace(t);
+  fs.mkdirSync(path.join(cwd, 'web'));
+  const { env, calls } = freshEnv(t, cwd, { '.claude': { 'core@somu-kit': [{ scope: 'user' }] } });
+  const go = local => {
+    const result = spawnSync(process.execPath, [src('bin/setup.js'), '--yes', '--skip-external'], { cwd, encoding: 'utf8', timeout: 15000, env: { ...env, DRUPAL_CONTRIB_LOCAL: local } });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+  };
+  go(path.join(cwd, '.no-local.json'));
+  assert.deepEqual(calls(), []);
+  const local = path.join(cwd, 'local.json');
+  fs.writeFileSync(local, JSON.stringify({ fresh: true }));
+  go(local);
+  assert.equal(calls().length, 2);
+  fs.writeFileSync(local, JSON.stringify({ fresh: 'yes' }));
+  const bad = spawnSync(process.execPath, [src('bin/setup.js'), '--yes', '--skip-external'], { cwd, encoding: 'utf8', timeout: 15000, env: { ...env, DRUPAL_CONTRIB_LOCAL: local } });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /fresh must be true or false/);
+});

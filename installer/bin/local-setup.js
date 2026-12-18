@@ -4,7 +4,9 @@
 // to every workspace this clone installs into. Only exists in a local clone:
 // `npx github:...` fetches a fresh copy without it, so this is a no-op there.
 //
-//   { "workLogCommand": "/abs/path/to/command", "workspaces": ["/abs/ws", ...] }
+//   { "workLogCommand": "/abs/path/to/command", "workspaces": ["/abs/ws", ...], "fresh": true }
+//
+// "fresh": true makes every run from this clone a --fresh run (see setup.js).
 //
 // Nothing here is toolkit-owned output, so none of it goes through writer()
 // or the lockfile: each file is created or extended, never overwritten.
@@ -24,6 +26,9 @@ function readLocal(file) {
   }
   if (local.workspaces !== undefined && !Array.isArray(local.workspaces)) {
     throw new Error(`${file}: workspaces must be an array`);
+  }
+  if (local.fresh !== undefined && typeof local.fresh !== 'boolean') {
+    throw new Error(`${file}: fresh must be true or false`);
   }
   return local;
 }

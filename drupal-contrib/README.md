@@ -44,6 +44,7 @@ npx github:abhisekmazumdar/somu-kit --target both --dry-run
 
 For a local checkout, use `npx /path/to/somu-kit --target both`.
 Use `--yes` to accept detected defaults and `--skip-external` to skip upstream downloads (already-installed external skills are kept).
+Use `--fresh` to take the shipped setup as is: hand-edited settings, MCP config and `context.md` get the shipped version (paths in `localOverrides` are kept), old proposals are cleared, and the somu-kit Claude Code plugins are updated in every account folder that has them, for user scope and this workspace. A local clone's git-ignored `installer/local.json` with `"fresh": true` makes every run from it fresh.
 The installer detects Drupal at the workspace root or in top-level subdirectories. It reads the project name, docroot, PHP version, and MariaDB version from each site's `.ddev/config.yaml` when present. The configured docroot takes effect on the next install. Saved project names, URLs, and version answers stay as the defaults for future runs.
 
 ## What gets installed
@@ -62,7 +63,7 @@ Skills, agents, and hook scripts always update to the shipped version, overwriti
 "localOverrides": [".claude/agents/drupal-issue-agent.md", ".drupal-contrib/agents/drupal-issue-agent.md"]
 ```
 
-Listed files get the same treatment as settings: kept when they differ, never deleted, upstream version proposed. Listing a skill you deleted on purpose (e.g. `".claude/skills/drupal-issue-reroll/"`) keeps it deleted. Upgrading from a legacy install (no ownership hashes)? That happens once, automatically, importing the old lockfile's answers.
+Listed files get the same treatment as settings: kept when they differ (with `--fresh` too), never deleted, upstream version proposed. List a settings file or `context.md` the same way to keep it through `--fresh`. Listing a skill you deleted on purpose (e.g. `".claude/skills/drupal-issue-reroll/"`) keeps it deleted. Upgrading from a legacy install (no ownership hashes)? That happens once, automatically, importing the old lockfile's answers.
 
 In Claude Code, approve the project MCP servers when prompted and inspect it with `/mcp`.
 In Codex, trust the workspace and review/trust the command hook through `/hooks`. Hooks awaiting trust do not protect commands.
