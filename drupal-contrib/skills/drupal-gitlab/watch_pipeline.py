@@ -21,30 +21,16 @@ default 3) before giving up, so one network blip doesn't end a long watch.
 
 Exit codes: 0 passed, 1 failed or canceled, 2 error, 3 timed out.
 
---hc: inside a herdr-core terminal ($HC_TERMINAL_ID set, `hc` on PATH), run
-the watch in its own terminal, `ci-<project>-<mr>`, and wait on it. That
-terminal outlives this process and the session that started it, shows in the
-Herdr app next to the caller, and keeps its output for `hc read <name>`. This
-script still prints the watch's output and exits with its code, then removes
-the finished terminal. Outside hc, or where its core can't be reached (Claude
-Code's sandbox), --hc is ignored and the watch runs here. The hc code is
-shared with hc_job.py.
-
 Auth: uses `glab`, logged in to git.drupalcode.org.
 """
 
 import argparse
 import datetime
 import json
-import os
 import subprocess
 import sys
 import time
 import urllib.parse
-
-# No __pycache__ next to the skill: installs copy skill folders as they are.
-sys.dont_write_bytecode = True
-from hc_job import run_in_hc, terminal_name  # noqa: E402
 
 HOST = "git.drupalcode.org"
 RUNNING = {"created", "waiting_for_resource", "preparing", "pending", "running", "scheduled"}
@@ -137,15 +123,6 @@ def report(pipeline, retries, wait):
     return 0 if status in PASSED else 1
 
 
-def watch_in_hc(args, argv):
-    """Run this watch in its own hc terminal and wait on it; None when no hc core is reachable."""
-    target = args.mr if args.mr is not None else args.branch
-    name = terminal_name("ci", args.project.rsplit("/", 1)[-1], target)
-    where = f"CI {args.project} {'!' if args.mr is not None else ''}{target}"
-    inner = [sys.executable, os.path.abspath(__file__)] + [a for a in argv if a != "--hc"]
-    return run_in_hc(name, inner, where)
-
-
 def main():
     parser = argparse.ArgumentParser(description="Wait for an MR pipeline on git.drupalcode.org.")
     parser.add_argument("--project", required=True, help="project/<project>, where the MR is open")
@@ -159,14 +136,7 @@ def main():
                         help="seconds to move --since back, for clock skew (default 60)")
     parser.add_argument("--retries", type=int, default=3,
                         help="retries for a failed glab call once the first poll worked (default 3)")
-    parser.add_argument("--hc", action="store_true",
-                        help="inside a herdr-core terminal, watch in a terminal of its own (see above)")
     args = parser.parse_args()
-
-    if args.hc:
-        code = watch_in_hc(args, sys.argv[1:])
-        if code is not None:
-            sys.exit(code)
 
     try:
         since = parse_time(args.since) - datetime.timedelta(seconds=args.skew) if args.since else None

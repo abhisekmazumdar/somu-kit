@@ -12,9 +12,7 @@
       "ddev *",
       "git push *", "git fetch *", "git pull *", "git clone *", "git ls-remote *",
       "git -C * push *", "git -C * fetch *", "git -C * pull *", "git -C * ls-remote *",
-      "playwright-cli *",
-      "python3 .claude/skills/drupal-gitlab/hc_job.py *",
-      "python3 .claude/skills/drupal-gitlab/watch_pipeline.py * --hc"
+      "playwright-cli *"
     ],
     "filesystem": {
       "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg"]
@@ -93,7 +91,6 @@
       "Bash(python3 .claude/skills/drupal-gitlab/check_text.py *)",
       "Bash(python3 .claude/skills/drupal-gitlab/preflight.py *)",
       "Bash(python3 .claude/skills/drupal-gitlab/watch_pipeline.py *)",
-      "Bash(python3 .claude/skills/drupal-gitlab/hc_job.py *)",
       "Bash(date -u +*)",
       "Bash(cat *)",
       "Bash(head *)",

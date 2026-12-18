@@ -918,23 +918,18 @@ plan are done, run pre-commit checks before staging anything:
 3. **Tests** — if tests exist or were added, use the `drupal-phpunit` skill.
    For Unit tests (no DB needed):
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/hc_job.py --cwd <drupal-path> --name <nid>-unit -- \
-     ddev exec phpunit --bootstrap /var/www/html/<webroot>/core/tests/bootstrap.php \
+   ddev exec phpunit --bootstrap /var/www/html/<webroot>/core/tests/bootstrap.php \
      /var/www/html/<webroot>/modules/contrib/<project>--<nid>/tests/src/Unit \
      --testdox 2>&1 | tail -40
    ```
    For Kernel/Functional tests (DB + base URL required):
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/hc_job.py --cwd <drupal-path> --name <nid>-kernel -- \
-     ddev exec env SIMPLETEST_BASE_URL=<site-url> SIMPLETEST_DB=mysql://db:db@db/db \
+   ddev exec bash -c "SIMPLETEST_BASE_URL=<site-url> \
+     SIMPLETEST_DB=mysql://db:db@db/db \
      phpunit -c /var/www/html/<webroot>/core/phpunit.xml.dist \
      /var/www/html/<webroot>/modules/contrib/<project>--<nid>/tests/src/Kernel \
-     --testdox 2>&1 | tail -40
+     --testdox 2>&1" | tail -40
    ```
-   `hc_job.py` runs the run in its own herdr-core terminal when there is one
-   (it shows in the Herdr app and survives a dropped session), right here
-   otherwise. It only takes `ddev exec [env SIMPLETEST_*=...] phpunit ...`.
-   Call it from the workspace root; `--cwd` is where `ddev` runs.
 4. **Pre-push preflight** — block on any failure before staging:
    ```
    [ ] PHPCS clean (drupal-coding-standards skill)
