@@ -144,7 +144,16 @@ const rules = [
   ['agents/drupal-issue-agent.md', /Don't pull people in/, 'no unprompted mentions'],
   ['skills/drupal-issue-start/SKILL.md', /issues_enabled/, 'migration detected from GitLab, not guessed'],
   ['skills/drupal-issue-start/SKILL.md', /mr_consent/, 'the go checklist shows MR ownership'],
+  ['skills/drupal-issue-start/SKILL.md', /field_issue_assigned/, 'the assignee is looked up where drupalorg leaves it out'],
+  ['skills/drupal-issue-start/SKILL.md', /❌ <name>: review and draft only, no code/, 'an issue assigned to someone else blocks code'],
+  ['skills/drupal-issue-start/SKILL.md', /merge_requests\?state=all/, 'closed MRs are read as earlier attempts'],
+  ['skills/drupal-issue-start/SKILL.md', /Full rewrite agreed with the maintainers/, 'a full rewrite needs maintainer agreement'],
+  ['agents/drupal-issue-agent.md', /Status guard[\s\S]*\*\*Closed\*\*[\s\S]*`assignee` is `other`[\s\S]*maintainer's decision[\s\S]*full rewrite/, 'the status guard covers every no-code case'],
+  ['agents/drupal-issue-agent.md', /for each hunk of the diff, name the part of the issue/, 'every hunk maps to the issue'],
+  ['agents/drupal-issue-agent.md', /extends an existing test class or data provider/, 'extend existing tests first'],
+  ['agents/drupal-issue-agent.md', /run the test-only job/, 'core runs end with the test-only reminder'],
   ['skills/drupal-issue-reroll/SKILL.md', /merge-tree/, 'reroll checks for a conflict first'],
+  ['skills/drupal-issue-start/references/security-issues.md', /Take `assignee` from[\s\S]*skip SKILL\.md's assignee/, 'a security issue gets its assignee without a public lookup'],
   ['skills/drupal-issue-start/references/security-issues.md', /Security Team member list/, 'Security Team claims are verified'],
   ['skills/drupal-issue-start/references/security-issues.md', /never "Fix XSS\s+in formatter"/, 'security commit messages do not disclose'],
   ['skills/drupalorg-writing/SKILL.md', /Plain ASCII punctuation in general/, 'plain ASCII in drafts'],
@@ -153,6 +162,10 @@ const rules = [
   ['skills/drupal-gitlab/SKILL.md', /Draft until the human says otherwise/, 'MR conventions say Draft'],
 ];
 for (const [file, pattern, why] of rules) test(`${file}: ${why}`, () => assert.match(read(file), pattern));
+
+test('the agent asks for no confidence label, which drupalorg-writing bans', () => {
+  assert.doesNotMatch(read('agents/drupal-issue-agent.md'), /(high|moderate|low)\s+confidence|confidence[-\s]+qualifie[rd]/i);
+});
 
 test('nothing still opens an MR as ready', () => {
   const files = ['skills', 'agents'].flatMap((dir) => listFiles(dir)).filter((file) => file.endsWith('.md'));

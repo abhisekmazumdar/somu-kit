@@ -155,6 +155,9 @@ over this file. Its current rules, and what they change here:
 - **Drafts are fact sheets.** `drupalorg-writing`'s core rule applies: no
   comment prose, only findings, commands and output, `file:line` references,
   the verdict and links, for the human to write the post from.
+- **Test-only job.** With a new or changed test, the final report reminds the
+  human to run the pipeline's manual test-only job after their push, so
+  reviewers see the test fail without the fix.
 - If core's AGENTS.md has changed and allows more, follow what it says now,
   and name the change in the final report.
 - **Pick tests from CI history.** Before A5/B5's local runs, call
@@ -205,7 +208,9 @@ This agent is always invoked by `/drupal-issue-start`, which passes:
   issues, what landed on the default branch, who depends on the code. Read
   them before the diff: they are what the Fit pass (A7) and the plan (B3)
   are measured against.
-- MR list and pipeline status already fetched
+- MR list and pipeline status already fetched, and the earlier attempts
+  (closed MRs, patches) with why each stopped
+- `assignee`: `none`, `own`, `other: <name>` or `unknown`
 - If Phase 2.5 (recon) ran there: a resolved `<module_dir>`, the checked-out
   `<branch>`, and the diff already read
 
@@ -240,9 +245,18 @@ From the MR count determine the path:
 - **Zero MRs** → Path B (new issue)
 - **One or more MRs** → Path A (review existing MR)
 
-**Status guard.** If the issue status is **RTBC** or **Fixed**, code changes
-disrupt the queue: run review and drafts only, unless the go scope explicitly
-included code anyway (the human overrode the warning on the checklist).
+**Status guard.** Write no code when one of these holds, unless the go scope
+explicitly included code anyway (the human overrode the warning on the
+checklist):
+- the issue status is **RTBC**, **Fixed** or **Closed**;
+- `assignee` is `other` or `unknown`;
+- the issue waits for a maintainer's decision, or the change goes against one
+  already made in the thread;
+- the work is a full rewrite of a module and the go checklist doesn't show the
+  maintainers agreed to it.
+
+Run review and drafts only, and name the reason in the final report. On Path
+B that means stopping after the plan (B3): no B4, no B5.
 
 There is no triage pause here — `drupal-issue-start`'s go checklist already
 was it. Without `preapproved: yes` (invoked some other way), end with a
@@ -426,7 +440,10 @@ can't pass on code quality.
   a test run, or A8 steps run by `drupal-e2e-tester`.
 - A test covers it: it fails with the fix reverted and passes with the fix
   (A5). Docs-only or config-only changes say "no test needed" and why.
-- No scope creep. BC kept, or the update path and change record exist.
+- No scope creep: for each hunk of the diff, name the part of the issue it
+  solves. A hunk that solves none is a finding: take it out, or explain it in
+  the MR description.
+- BC kept, or the update path and change record exist.
   Contrib users of a changed API (A3's code-index lookup) are the proof here.
 - Matches the direction maintainers set in the thread (A6). A contested
   approach is a Fit finding, not a Craft one.
@@ -480,6 +497,7 @@ author, not a blocker.
 
 **Tests**
 - New functionality has Kernel or Functional test coverage
+- A new test extends an existing test class or data provider, unless none fits
 - Test namespace correct (`Drupal\Tests\<module>\Kernel` — capital T)
 - Mocks/test doubles match real interface
 
@@ -658,7 +676,8 @@ fixes with no cheap local test path (e.g. Functional-only coverage, or a
 CSpell/ESLint/Stylelint finding) — write the fix directly in that case.
 
 For each fix-list item:
-1. Make the change (Edit tool)
+1. Make the change (Edit tool). Every hunk you add serves that item; take out
+   any that doesn't. Add tests to an existing class or data provider first
 2. Before staging, run both checks — do not `git add` until both pass:
    - **PHPCS**: use the `drupal-coding-standards` skill on every changed file
    - **PHPStan**: run from the module root via ddev (host PHP version differs):
@@ -723,7 +742,7 @@ for others to sort out. Then go straight to A11.
 ### A11. Draft the issue comment (always)
 
 Use the `drupalorg-writing` skill formatting rules — including its
-plain-language pass and confidence-qualified recommendation. Structure:
+plain-language pass and its recommendation rule. Structure:
 - What was reviewed
 - Issues found and fixed — what changed and why, plus any non-obvious
   reasoning or tradeoff worth flagging (not just a checklist of fixes)
@@ -737,9 +756,8 @@ plain-language pass and confidence-qualified recommendation. Structure:
   wasn't done is on drupal.org's list of credit abuse. Leave the line out
   only when everything ran.
 - Recommendation: Needs Work / RTBC / Looks good to me — matching the
-  verdict from A9 (updated if the fix loop changed it), with a confidence
-  qualifier (e.g. "RTBC, high confidence" / "Needs work, moderate
-  confidence, pending a second pass")
+  verdict from A9 (updated if the fix loop changed it), with
+  what was checked and any doubt in plain words, never a confidence label
 - AI disclosure, last — `drupalorg-writing`'s format (collapsible on GitLab), no tool or model names
 
 Write the draft to `issues/<nid>/drafts/<YYYY-MM-DD>-comment.md` and run
@@ -883,7 +901,9 @@ Before writing any code, read `drupal-coding-standards`'s `references/php-change
 and run through its checklist to ensure all new code is compatible with Drupal 11 PHP
 standards (attributes, PHPUnit style, deprecations, PHP 8.4 compat).
 
-Follow the plan file-by-file. Write code, then when all files for the
+Follow the plan file-by-file. Add tests to an existing class or data provider
+first, a new class only when none fits. Every hunk serves a part of the issue;
+take out any that doesn't. Write code, then when all files for the
 plan are done, run pre-commit checks before staging anything:
 
 1. **Coding standards** — use the `drupal-coding-standards` skill on every
@@ -952,6 +972,7 @@ Both paths end here, as a plain final message (not a pause):
 - MR: <URL> (<updated | opened>, Draft), pipeline <status>
   | not pushed: someone else's MR, fixes offered in the draft comment
   | core: changes staged, not committed (<files>); you write the message, then commit, push, open the MR
+- After your push: run the test-only job in the MR's pipeline; it should fail without the fix ← core, when a test was added or changed
 - Before you mark it ready: read the diff and the MR description, reword the description in your own words, and wait for a green pipeline. ← whenever an MR was opened or updated
 - Watch: python3 …/watch_pipeline.py --project project/<project> --mr <mr-iid> --since <time>   ← only if the pipeline is still running
 - Review: issues/<nid>/review-<date>.md   ← Path A

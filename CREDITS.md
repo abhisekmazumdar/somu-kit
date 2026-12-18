@@ -26,3 +26,4 @@ copyright; ideas reworded in my own words are credited too.
 | `drupal-gitlab` commit messages | Take credit from the contribution record, don't guess `By:` lines | ai_best_practices #3583245 | GPL-2.0-or-later |
 | `check_text.py`, `drupalorg-writing` | Plain ASCII on drupal.org, checked by a script | ai_best_practices #3582978 | GPL-2.0-or-later |
 | `security-issues.md` | Commit messages that don't disclose; verify Security Team claims | ai_best_practices #3589012 | GPL-2.0-or-later |
+| `drupal-issue-start`, `drupal-issue-agent` | No code on an issue assigned to someone else, closed or waiting for a decision; read earlier attempts; maintainers agree to a rewrite first; tie each hunk to the issue; extend existing tests; run core's test-only job | [tresbientech/agent-plugins](https://github.com/tresbientech/agent-plugins) `drupal-contrib` 1.0.3 (Très Bien Tech) | MIT |

@@ -25,7 +25,10 @@ GITLAB_HOST=git.drupalcode.org glab ci status -b <branch> -R <security_repo>   #
 
 Keep only the MRs that reference this issue (`#<iid>` or its title). A 403/404
 on `glab issue view` means no access: stop and tell the human, naming
-`<security_repo>`. Then continue with the backlink scan in SKILL.md.
+`<security_repo>`. Take `assignee` from the `assignees:` line of
+`glab issue view` (empty means `none`); skip SKILL.md's assignee and
+earlier-attempts lookups, which query the public project. Then continue with
+the backlink scan in SKILL.md.
 
 ## Phase 2.5: no recon checkout
 
