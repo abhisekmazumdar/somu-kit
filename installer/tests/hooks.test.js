@@ -48,6 +48,37 @@ test('malformed input blocks without exposing command credentials', () => {
   assert.doesNotMatch(result.stderr, /TOP_SECRET/);
 });
 
+// ask-before-publish.py answers "ask" for anything that publishes on GitLab in
+// the user's name, whatever the spelling, and stays silent otherwise.
+const publishGuard = path.resolve(__dirname, '../templates/hooks/ask-before-publish.py');
+const publishDecision = (command) => {
+  const result = spawnSync('python3', ['-I', publishGuard], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim() ? JSON.parse(result.stdout).hookSpecificOutput.permissionDecision : null;
+};
+const publishing = [
+  'GITLAB_HOST=git.drupalcode.org glab api --method POST "projects/project%2Fai/issues/3/notes" -F "body=@d.md"',
+  'cd x; D=f.md; GITLAB_HOST=git.drupalcode.org glab api --method POST "projects/project%2Fai/issues/3/notes" -F "body=@$D" > out.json',
+  'glab api --method=PUT projects/project%2Fai/issues/3/notes/99 -f body=x',
+  'glab api projects/1/issues/3/notes -F body=x',
+  'glab api -XPOST projects/1/merge_requests/4/discussions -f body=x',
+  'glab api -X POST projects/1/merge_requests/4/draft_notes/bulk_publish',
+  'glab api -X POST projects/1/merge_requests/4/approve',
+  'glab api -X PUT projects/1/issues/3 -f state_event=close',
+  'glab issue note 3 -R project/ai -m hi', 'env GITLAB_HOST=git.drupalcode.org glab --repo project/ai mr comment 1 -m x',
+  'glab mr approve 4', 'glab mr merge 4', 'bash -c "glab issue note 3 -m hi"',
+  'curl -X POST -H "PRIVATE-TOKEN: t" https://git.drupalcode.org/api/v4/projects/1/issues/3/notes -d body=x',
+];
+const notPublishing = [
+  'glab api projects/project%2Fai/issues/3/notes', 'glab api "projects/1/issues?search=cache"',
+  'glab mr note list 1 --repo project/ai', 'glab issue view 3', 'glab mr view 4 --comments',
+  'glab api -X POST projects/1/merge_requests/4/draft_notes -f note=x',
+  'python3 .claude/skills/drupal-gitlab/mr_drafts.py --project project/ai note 4 -',
+  'curl -s https://git.drupalcode.org/api/v4/projects/1/issues/3', 'echo "glab issue note 3"',
+];
+for (const command of publishing) test(`publish guard asks for ${command}`, () => assert.equal(publishDecision(command), 'ask'));
+for (const command of notPublishing) test(`publish guard stays silent for ${command}`, () => assert.equal(publishDecision(command), null));
+
 // approve-read-pipes.py answers "allow" only for a whole command it can show is
 // a read, and stays silent otherwise so the permission rules decide.
 const approver = path.resolve(__dirname, '../templates/hooks/approve-read-pipes.py');

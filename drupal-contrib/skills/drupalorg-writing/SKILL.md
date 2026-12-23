@@ -1,13 +1,15 @@
 ---
 name: drupalorg-writing
 description: >
-  Write any text that will be posted on drupal.org or git.drupalcode.org: issue comments, review replies, new issues, issue summaries, proposed resolutions, MR descriptions and MR inline replies. Picks the right markup (classic Drupal.org HTML or GitLab Markdown), adds the AI disclosure, applies the voice rules and saves a draft in issues/<nid>/drafts/. Use when drafting, formatting or rewriting anything for a Drupal issue queue or merge request. Not for commit messages (drupal-gitlab) or posts outside drupal.org such as LinkedIn or blogs (write-like-abhisek).
+  Write any text that will be posted on drupal.org or git.drupalcode.org: issue comments, review replies, new issues, issue summaries, proposed resolutions, MR descriptions and MR inline replies. Picks the right markup (classic Drupal.org HTML or GitLab Markdown), adds the AI disclosure, applies the voice rules and leaves a draft: an MR review as pending drafts on the MR, everything else in issues/<nid>/drafts/. Use when drafting, formatting or rewriting anything for a Drupal issue queue or merge request. Not for commit messages (drupal-gitlab) or posts outside drupal.org such as LinkedIn or blogs (write-like-abhisek).
 ---
 
 # Writing for drupal.org
 
 Everything posted on drupal.org or its GitLab goes through this skill. It
-never posts: it writes a draft the human reads, edits and posts.
+writes a draft first. It posts only when the human asks for that post after
+seeing its final text (see "Posting when the human asks" below), and a
+delegated agent never posts.
 
 ## What are you writing?
 
@@ -188,3 +190,28 @@ Then tell the user only:
 ```
 Draft saved to issues/<nid>/drafts/<filename>.md
 ```
+
+## Posting when the human asks
+
+A draft is the default. Post only when the human asks for this post ("post
+it", "post the comment") after the final text was shown or saved, in the main
+session. A request to draft, shorten or reword is not a request to post: show
+the new text and wait. A delegated agent (`drupal-issue-agent`) never posts.
+
+- **Issue comment on a GitLab work item** (no draft state on GitLab): post the
+  saved file as is, then check the posted body matches it:
+  ```bash
+  GITLAB_HOST=git.drupalcode.org glab api --method POST "projects/project%2F<project>/issues/<iid>/notes" -F "body=@issues/<nid>/drafts/<file>.md"
+  ```
+  Editing a posted comment is a post too: same rule, `--method PUT` on
+  `.../notes/<note-id>`.
+- **MR review:** stays pending drafts (`drupal-gitlab`'s `mr_drafts.py`); the
+  human clicks Submit review. A live MR note only when they ask for a live
+  comment instead of a draft.
+- **Classic drupal.org issue:** no write API. The human pastes the HTML; copy
+  it with `pbcopy < <file>` when asked.
+- **Never** in Drupal core (core's `AGENTS.md`) or for a security issue.
+
+The `ask-before-publish.py` hook asks before every one of these calls, so the
+human confirms each post even in auto mode. Say in 1 line which comment you
+are posting and where, then make the call.

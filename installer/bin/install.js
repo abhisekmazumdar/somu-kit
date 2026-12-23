@@ -425,6 +425,7 @@ function installTargets({ cwd, packageRoot, skillSources, agentsDir, targets, ou
       const settings = JSON.parse(fs.readFileSync(path.join(packageRoot, 'templates/settings.json.template'), 'utf8'));
       settings.hooks.PreToolUse[0].hooks[0].command = `bash ${quote(hookPath)}`;
       settings.hooks.PreToolUse[0].hooks[1].command = `python3 ${quote(path.join(cwd, root, 'hooks', 'approve-read-pipes.py'))}`;
+      settings.hooks.PreToolUse[0].hooks[2].command = `python3 ${quote(path.join(cwd, root, 'hooks', 'ask-before-publish.py'))}`;
       if (asPlugin) {
         const skillPlugin = Object.fromEntries([].concat(skillSources).flatMap(root => fs.readdirSync(root)
           .map(name => [name, path.basename(path.dirname(root))])));

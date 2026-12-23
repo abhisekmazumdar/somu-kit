@@ -254,8 +254,9 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project projec
   instead), anything outside `project/` (so never a `security/` repo), text
   drupal.org mangles, and `@`-mentions outside backticks.
 - Comments on the issue itself (a work item note, a classic drupal.org
-  comment) have no draft API: those stay files in `issues/<nid>/drafts/`
-  (`drupalorg-writing`).
+  comment) have no draft API: they start as files in `issues/<nid>/drafts/`,
+  and a work item note is posted only when the human asks
+  (`drupalorg-writing`'s "Posting when the human asks").
 
 ---
 
