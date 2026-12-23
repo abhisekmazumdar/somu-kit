@@ -101,6 +101,19 @@ class MyModuleKernelTest extends KernelTestBase {
 
 ---
 
+## Supporting the previous core major
+
+A branch whose `core_version_requirement` still includes the previous major
+(Drupal 10) has to work on it, and the previous-major CI job catches what
+current core doesn't:
+
+- PHPUnit 9 ignores `#[Group]`, `#[CoversClass]` and `#[DataProvider]`: keep the docblock tags next to the attributes. A test class with no `@group` fails discovery for the whole job.
+- Drupal 10 never calls `#[Hook]` classes: add a procedural hook marked `#[LegacyHook]` that calls the class method.
+- Core discovers entity type attributes only from 11.1: keep the annotation next to the attribute while the branch supports older core.
+- Run the affected tests on the lowest core version the branch declares before asking for review: CI's default jobs may not cover it.
+
+---
+
 ## PHP Fibers
 
 Relevant only for core render pipeline or async work. If you encounter fiber suspension points, check the `FiberResumeType` enum (11.3.x) — it communicates _why_ a fiber is resumed. Not relevant for typical contrib module issues.

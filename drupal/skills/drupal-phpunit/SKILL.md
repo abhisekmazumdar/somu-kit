@@ -49,6 +49,13 @@ Wrong namespace = the test runner won't discover it:
 
 Functional tests run two Drupal instances (PHPUnit process + web server) sharing one database but separate PHP memory. State set in one (a registered service, a set variable) is invisible to the other — source of confusing caching/service-registration bugs. A targeted cache clear or container rebuild may fix it; comment why when it does.
 
+## Picking and trusting tests
+
+- Find the tests a change affects: grep `tests/` for the changed class name and its service ID. Functional tests often fetch a service from the container by ID.
+- Fetch the latest target branch before trusting a local pass: a stale checkout can pass a test CI fails.
+- Access tests use neutral fixture values (`/about-us`), not the attack value from the report, so permission is the only thing that differs.
+- Kernel tests can't prove a dependency is optional (they load classes from modules that aren't installed), and no harness shows an update path. For either, read `references/scratch-site.md`.
+
 ## Running tests
 
 Use DDEV. PHPUnit requires two env vars: `SIMPLETEST_BASE_URL` (the site's local HTTP address) and `SIMPLETEST_DB` (the DB connection string).

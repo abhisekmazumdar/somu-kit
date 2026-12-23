@@ -38,6 +38,7 @@ test('security issues never push or open an MR', () => {
   assert.ok(section, 'drupal-issue-agent needs its Security issues section');
   assert.match(section[1], /\*\*Never push\.\*\*/);
   assert.match(section[1], /Don't run `create_mr\.py` or `glab mr create`/);
+  assert.match(section[1], /leave no MR drafts \(`mr_drafts\.py`\)/);
   assert.match(read(agent), /\*\*Security issues never push\.\*\*/);
 });
 

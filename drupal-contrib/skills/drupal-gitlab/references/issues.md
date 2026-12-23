@@ -54,7 +54,7 @@ glab issue create \
 
 ## Issue state — scoped labels
 
-Issue workflow state is tracked via **scoped labels**, not a built-in status widget. Apply them via a `/do:label` comment or the GitLab label UI.
+Issue workflow state is tracked via **scoped labels**. Apply them via a `/do:label` comment or the GitLab label UI.
 
 | State | Label | When to apply |
 |-------|-------|---------------|
@@ -68,7 +68,7 @@ glab issue comment <id> \
   -m "/do:label ~state::rtbc" -R project/<repo>
 ```
 
-**Work item status widget is separate from scoped labels.** Issue status ("To do" / "In progress" / "Done") is a work item widget, not the scoped-label state above. It requires a GraphQL query/mutation:
+**Work item status widget is separate from scoped labels.** Issue status ("To do" / "In progress" / "Done") is a work item widget, not the scoped-label state above, and it doesn't follow the labels (checked 2026-12-23: `state::rtbc` items showing To do; only closing sets Done). Take the state from the label, never from the widget. It requires a GraphQL query/mutation:
 
 ```bash
 # Read current status

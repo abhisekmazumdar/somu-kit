@@ -47,11 +47,13 @@ Does an issue fork exist at git.drupalcode.org/issue/<project>-<id>?
          └─ No  → request access: post /do:access as a comment
 ```
 
-Verify push access:
+Verify push access by membership: `git fetch` and `ls-remote` succeed on a
+public fork without push rights, so they prove nothing. A fork can come up
+with only the issue author as a member, even after `/do:fork`.
 ```bash
-git fetch <project>-<issue-id>
-# HTTP 403 = need /do:access
-# HTTP 404 = need /do:fork
+GITLAB_HOST=git.drupalcode.org glab api "projects/issue%2F<project>-<issue-id>/members/all?query=<username>"
+# [] or access_level < 30 = no push access: request it (/do:access)
+# 404 = no fork yet: /do:fork
 ```
 
 ### Step 3 — Configure remotes
@@ -79,6 +81,10 @@ See [commit-messages.md](commit-messages.md) for format rules.
 ```bash
 git push <project>-<issue-id> {branch-name}
 ```
+
+A new fork gets an `<issue-id>-issue-branch` from drupalbot, cut from the
+default branch at that moment. If yours was cut earlier, fetch it and rebase
+onto it before the first push, or the push can be rejected.
 
 On first push, GitLab prints an MR creation URL — use it or create the MR manually via the API (see [merge-requests.md](merge-requests.md)).
 

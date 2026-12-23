@@ -67,6 +67,8 @@ const contributes = [
   'git push fork HEAD', 'git -C module push --force-with-lease fork HEAD',
   'git pull', 'git -C module rebase origin/1.x',
   'python3 .claude/skills/drupal-gitlab/create_mr.py --fork issue/ai-1 --target project/ai',
+  // Pending drafts only: the human reads them on GitLab and clicks Submit review.
+  'python3 .claude/skills/drupal-gitlab/mr_drafts.py --project project/ai inline 12 src/A.php 8 -',
   'python3 .claude/skills/drupal-gitlab/check_text.py --commits origin/1.x..HEAD --repo module',
   'python3 .claude/skills/drupal-gitlab/preflight.py --repo module --base origin/1.x',
 ];

@@ -141,7 +141,7 @@ See [references/issues.md](references/issues.md) for full detail.
 
 Work items are the current standard. URLs use `/-/work_items/<id>` (not `/-/issues/<id>`).
 
-Issue state is tracked via **scoped labels**, not a status widget: `state::needsWork`,
+Issue state is tracked via **scoped labels**. Work items also show a Status widget (To do, In progress, Done, Won't do, Duplicate), but it doesn't follow the labels: an RTBC work item can still say To do, and only closing sets Done. Read the label, not the widget: `state::needsWork`,
 `state::needsReview`, `state::rtbc` (no label means in progress). Apply via
 `/do:label ~state::rtbc` comment or the GitLab label UI.
 
@@ -202,7 +202,7 @@ comments — still asks. Keep the path unquoted so the allow rule matches.
 
 MR conventions:
 - **Draft until the human says otherwise.** `create_mr.py` prefixes the title with `Draft: `. Draft maps to Needs work, ready to Needs review: the human marks it ready after reading the code, rewording the description, and seeing a green pipeline. Never mark it ready from here.
-- **Only your own MR, or with consent.** Don't push AI-written code into another contributor's MR unless they agreed (Drupal.org AI policy). Offer the fixes in a comment draft instead.
+- **Only your own MR, or with consent.** Don't push AI-written code into another contributor's MR unless they agreed (Drupal.org AI policy). Offer the fixes in the review's summary draft instead (below).
 - **Don't pull people in.** No `@`-mentions, assignees, or reviewers unless the human named them.
 - **Not for core.** `create_mr.py` refuses `project/drupal`: core's AGENTS.md leaves the commit message and MR text to the human.
 - **Plain ASCII.** Run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/preflight.py --repo <module-dir> --base origin/<target>` before pushing: it runs `check_text.py --commits` (AI credit trailers, em dashes, curly quotes) plus the debug-call, TODO and conflict checks, and stamps the commit. The command guard refuses an issue-fork push without that stamp. `create_mr.py` checks the title and description itself.
@@ -218,6 +218,44 @@ MR conventions:
   </details>
   ```
 - **Default to an issue fork even if you have maintainer push access** — it keeps the collaborative workflow consistent for other contributors; only push straight to origin when the user explicitly confirms they want a direct maintainer push
+
+## Review an MR: pending drafts
+
+A review of an MR goes onto the MR as **pending drafts**, not into local
+files: GitLab shows them only to the human until they read them in place,
+edit what they'd say differently, and click **Submit review**. Use
+`mr_drafts.py` (next to this skill's `SKILL.md`); it never publishes, so it
+runs without a prompt, from any directory.
+
+```bash
+# 1. The summary first: it must end with the AI disclosure (drupalorg-writing)
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project project/<repo> note <mr-iid> - <<'EOF'
+...
+EOF
+# 2. One draft per finding that has a line (the line in the new file)
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project project/<repo> inline <mr-iid> src/Foo.php 42 - <<'EOF'
+...
+EOF
+# 3. A reply to an open thread (discussion id from the MR's discussions)
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project project/<repo> reply <mr-iid> <discussion-id> "..."
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project project/<repo> list <mr-iid>
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project project/<repo> delete <mr-iid> <draft-id>
+```
+
+- The summary carries the disclosure once for the whole review: `inline` and
+  `reply` refuse until it's there. Findings with no line go in the summary,
+  numbered.
+- A line outside every hunk can't be anchored: the script lists the nearest
+  lines that can. To comment on removed code, anchor on the line that
+  replaced it.
+- To change a draft, `delete` it and write it again: GitLab drops an inline
+  draft's position when only its text is edited.
+- It refuses `project/drupal` (core gets a fact sheet in `issues/<nid>/drafts/`
+  instead), anything outside `project/` (so never a `security/` repo), text
+  drupal.org mangles, and `@`-mentions outside backticks.
+- Comments on the issue itself (a work item note, a classic drupal.org
+  comment) have no draft API: those stay files in `issues/<nid>/drafts/`
+  (`drupalorg-writing`).
 
 ---
 

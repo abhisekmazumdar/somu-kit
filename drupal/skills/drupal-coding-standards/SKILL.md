@@ -1,7 +1,7 @@
 ---
 name: drupal-coding-standards
 description: >
-  Run Drupal coding standards checks (PHPCS) and auto-fix (PHPCBF) on a file or directory, matching exactly what the Drupal CI pipeline runs, plus the CI's CSpell, ESLint, and Stylelint jobs locally via ci_lint.py. Also covers PHP-compatibility review for Drupal 11.x (deprecations, PHP attributes, PHPUnit upgrades, PHP 8.4 compat) via references/php-changes.md. Use when the user asks to check coding standards, fix CS violations, run phpcs, cspell, eslint, or stylelint, fix a spelling/lint pipeline failure, review PHP compatibility, or before committing or pushing contribution work.
+  Run Drupal coding standards checks (PHPCS) and auto-fix (PHPCBF) on a file or directory, matching exactly what the Drupal CI pipeline runs, plus the CI's CSpell, ESLint, and Stylelint jobs locally via ci_lint.py. Also covers PHP-compatibility review for Drupal 11.x (deprecations, PHP attributes, PHPUnit upgrades, PHP 8.4 compat) via references/php-changes.md, and Drupal gotchas PHPCS can't see (caching and access, State, config import, optional services, update hooks) via references/drupal-gotchas.md. Use when the user asks to check coding standards, fix CS violations, run phpcs, cspell, eslint, or stylelint, fix a spelling/lint pipeline failure, review PHP compatibility, or before committing or pushing contribution work.
 argument-hint: "[path]"
 ---
 
@@ -146,6 +146,11 @@ For violations PHPCBF could not fix, use the Edit tool:
 - **Line too long:** Shorten docblock text, or break code lines using Drupal multi-line style.
 - **Missing docblock:** Add a Drupal-style docblock with short description.
 - **Wrong indentation:** Drupal uses 2 spaces, not 4.
+- **Docblock summary too long:** the summary is one line of 80 characters or
+  fewer. Shorten it; reflowing it onto two lines fails too.
+- **URL in `@deprecated`, `@see` or `trigger_error()`:** it must be
+  `https://www.drupal.org/project/<project>/issues/<id>`. A git.drupalcode.org
+  URL fails PHPCS.
 - **PHPUnit attributes vs docblocks:** New tests use attributes (`#[Group]`,
   `#[CoversClass]`). Drupal 11.3+ runs PHPUnit 11 and Drupal 12 runs PHPUnit 12,
   which ignores `@group`/`@covers` docblocks. A branch that still supports Drupal 10
@@ -244,6 +249,23 @@ grounds (as opposed to a style/PHPCS violation), read `references/php-changes.md
 (resolve relative to this installed `SKILL.md`) and apply its checklist. This is a
 lookup, not part of the standard PHPCS/PHPCBF run above — consult it only for that
 specific PHP-compatibility question.
+
+## Drupal gotchas
+
+`references/drupal-gotchas.md` holds Drupal facts that change what correct
+code is and that no linter catches. When writing or reviewing a diff, read
+only the section for what it touches:
+
+| The diff touches | Section |
+|---|---|
+| render arrays, responses, cache metadata, route access | Caching and access |
+| `\Drupal::state()`, key-value, config schema or import | State, key-value and config |
+| `services.yml`, service providers, plugin derivers | Services and plugins |
+| logger calls | Logging |
+| Drush command classes | Drush commands |
+| `.install`, `hook_update_N`, post-update, a removed service, the supported core range | Update hooks and releases |
+
+Nothing listed? Skip the file.
 
 ---
 

@@ -223,5 +223,6 @@ branch doesn't exist in the target project's own repo):
 - If the module directory is not a git clone, pause and ask the user before invoking `drupal-clone-contrib` — cloning creates files on disk and requires explicit approval.
 - Rerolling does NOT create a new MR — the existing MR updates automatically
   when the branch is pushed.
-- After a reroll, draft a short comment noting the reroll so reviewers know
-  to re-check the diff — the user posts it, never you.
+- After a reroll, note it so reviewers know to re-check the diff: one line in
+  the review's summary draft on the MR (`drupal-gitlab`'s `mr_drafts.py`), or
+  its own summary draft when the reroll ran alone. The user submits it, never you.

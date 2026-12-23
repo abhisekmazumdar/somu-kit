@@ -104,6 +104,7 @@ glab api --hostname git.drupalcode.org \
 ## Gotchas
 
 - **`glab ci run` does not work** — pipeline triggers are blocked; use an empty commit push instead
+- **Previous-major jobs:** `OPT_IN_TEST_PREVIOUS_MAJOR` alone creates manual jobs that never run; `_AUTORUN_PREVIOUS_MAJOR` makes them run. Next-major jobs usually need a `.deprecation-ignore.txt` and `DRUPAL_DEPRECATION_FILTER_CONFIG`: copy how a sibling module set it up before turning one on.
 - **Never WebFetch the GitLab job page** — it requires JavaScript and will return incomplete content; use `glab ci trace` or the API endpoint instead
 
 ---

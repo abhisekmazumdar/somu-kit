@@ -68,7 +68,8 @@ HTML (non-migrated queues):
 - Never name a tool, model, or vendor — always just "AI".
 - Never repeat or expand the statement into a paragraph.
 - Disclose on every post, even for minor AI help. The policy only requires it for a "significant portion" of the code or text; this toolkit is deliberately stricter.
-- The policy asks for a "clear, human-written statement": the line is part of a draft the human reads and edits in `issues/<nid>/drafts/`, like the rest of the post. Never post it.
+- The policy asks for a "clear, human-written statement": the line is part of a draft the human reads and edits, like the rest of the post. Never publish it.
+- An MR review left as pending drafts carries it once, at the end of its summary draft: the human submits the summary and the inline drafts together as one review (`drupal-gitlab`'s `mr_drafts.py` enforces this).
 
 Example (review comment, migrated queue):
 ```
@@ -107,14 +108,16 @@ For any comment, MR reply or review (for a review or status change, read
 set status and split follow-ups):
 
 1. Be concise and specific. Reference the relevant code, function, or line.
-2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab. Refer to an earlier comment by its number ("the patch in #13", "per #96"); on GitLab, link the note.
+2. Cross-reference issues the queue's way: `[#NID]` on classic queues (see `references/classic-html.md`), `#NID` and `!MR` on GitLab. Refer to an earlier comment by its number ("the patch in #13", "per #96"); on GitLab, link the note. Never link a work item as `drupal.org/i/<iid>`: work item numbers share the node sequence, so that URL opens an unrelated node. Use `https://git.drupalcode.org/project/<project>/-/work_items/<iid>`.
 3. Code goes in code markup for that surface (`<code>`/`<pre><code>` or backticks).
 4. Quote an earlier comment as a blockquote instead of pasting it.
 5. Bold sparingly.
 6. State clearly what action you are taking or recommending.
 7. If attaching a patch or MR, mention it explicitly at the end.
 8. Write for any reader of the queue, not just the issue author — plain,
-   high-level language, not internal jargon or a raw diff-review dump.
+   high-level language, not internal jargon or a raw diff-review dump. No
+   internal tracker IDs (a client's Jira ticket, an internal spec item):
+   state the ask in public terms.
 9. **If code changes were made, say what changed and why** — not just a list
    of fixes. Surface any non-obvious reasoning or tradeoff a reviewer would
    otherwise have to reconstruct from the diff (e.g. "used a Kernel test
@@ -158,10 +161,18 @@ files, or imitate them yourself.
 
 ---
 
-## Save to a draft file, no chat preview
+## Where the draft goes, no chat preview
 
-Whatever you're writing, save it to a file in the issue directory. Do not also print a preview, rendered version, or HTML snippet in chat. The
-file is the deliverable.
+- **A review of an MR on git.drupalcode.org** (findings, replies to its
+  threads): pending drafts on the MR, through `drupal-gitlab`'s
+  "Review an MR: pending drafts". The human reads and edits them in place,
+  then clicks Submit review. Same text rules as below, in GitLab Markdown.
+- **Everything else** (an issue comment, issue summary, MR description,
+  a core fact sheet, anything for a security issue): a file in the issue
+  directory, as below.
+
+Do not also print a preview, rendered version, or HTML snippet in chat. The
+drafts are the deliverable.
 
 ```
 issues/<nid>/drafts/YYYY-MM-DD-HHmmss-<label>.md

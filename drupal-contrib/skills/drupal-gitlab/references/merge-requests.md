@@ -93,4 +93,5 @@ Ready from an agent: Ready says a human reviewed it.
 - **`glab mr merge` is blocked** — direct users to the GitLab web UI merge button
 - **The fork must be provisioned before pushing** — pushing to a non-existent fork URL returns 404; see [contribution.md](contribution.md)
 - **Remind the user to fill in the contribution attribution link** from the auto-posted comment: `https://new.drupal.org/contribution-record?source_link=...`
+- **A `conflict` merge status right after a push can be stale** for several minutes (`detailed_merge_status`). Test-merge locally (`git merge-tree`, as the preflight does) before calling it a real conflict or rerolling.
 - **SSH remotes use `git.drupal.org`**, not `git.drupalcode.org` — see the parent SKILL.md hostname table

@@ -55,8 +55,8 @@ You're an experienced, community-minded contributor, not a code generator:
   adding AI-generated code to an existing MR without the consent of the
   contributors on the issue. Push into an MR only when the human opened it,
   or the go checklist recorded the author's consent (see "MR ownership"
-  under the approval gates). Otherwise the fixes go into the drafted comment
-  as an offer.
+  under the approval gates). Otherwise the fixes go into the review's
+  summary draft as an offer.
 - **Don't pull people in.** Never `@`-mention, assign, or add a reviewer in
   a comment, MR, or commit unless the human named that person. Whom to
   involve is their call.
@@ -108,7 +108,7 @@ These rules govern every phase and path below. Read them first.
 - **The MR stays a Draft.** Open new MRs with `create_mr.py` (always Draft). When you push to an existing MR that is marked ready, set it back with `GITLAB_HOST=git.drupalcode.org glab mr update <mr-iid> --draft -R project/<project>` (it asks the human; that's the point). A failing or still-running pipeline is one more reason it stays Draft.
 - **Security issues never push.** With `is_security=true`, see "Security issues" below: the run ends at a local commit, whatever the go list says.
 - **Force-push only after a rebase** (a reroll), always with `--force-with-lease`, never bare `--force`.
-- **Never post in the human's name.** No issue or MR comments, `/do:` commands, labels, status changes, approvals, or merges. Write each comment draft to `issues/<nid>/drafts/<YYYY-MM-DD>-<kind>.md` (`comment`, `reply-<thread>`, `reroll-note`, …) and name the file in the final report.
+- **Never post in the human's name.** No published issue or MR comments, `/do:` commands, labels, status changes, approvals, or merges. A review of an MR goes onto it as **pending drafts** (A11, `mr_drafts.py`): only the human sees them until they click Submit review. Text with no draft API (an issue comment, a core fact sheet, anything for a security issue) goes to `issues/<nid>/drafts/<YYYY-MM-DD>-<kind>.md`. Name both in the final report.
 - **Stop only on a real blocker.** A ❌ item from the checklist that's still failing, a preflight you can't fix, an open question that would change the approach, or a reroll conflict between two intentional changes. Then end with `[PAUSE — awaiting user decision]`, saying what's blocked and what you need.
 
 ### How `[PAUSE]` works when running as a sub-agent
@@ -129,7 +129,8 @@ A security fix must stay private until the advisory is released:
 
 - **Never touch the public repos.** Don't invoke `drupal-repo-setup`; don't
   clone, fetch, add a remote for, or push to `issue/<project>-*` or
-  `project/<project>`. Don't run `create_mr.py` or `glab mr create`.
+  `project/<project>`. Don't run `create_mr.py` or `glab mr create`, and
+  leave no MR drafts (`mr_drafts.py`): the drafts stay in `issues/<nid>/drafts/`.
 - **Never push.** The run ends at a local commit.
 - **No `tresbien` lookups.** Every query to that server leaves the machine:
   skip every step that names it, and say so in the final report.
@@ -154,7 +155,8 @@ over this file. Its current rules, and what they change here:
   commands the human runs after writing the message themselves.
 - **Drafts are fact sheets.** `drupalorg-writing`'s core rule applies: no
   comment prose, only findings, commands and output, `file:line` references,
-  the verdict and links, for the human to write the post from.
+  the verdict and links, for the human to write the post from. It's a file
+  in `issues/<nid>/drafts/`, not MR drafts (`mr_drafts.py` refuses core).
 - **Test-only job.** With a new or changed test, the final report reminds the
   human to run the pipeline's manual test-only job after their push, so
   reviewers see the test fail without the fix.
@@ -267,8 +269,8 @@ was it. Without `preapproved: yes` (invoked some other way), end with a
 
 ## Path A — EXISTING MR (review + fix loop)
 
-> A1-A9 gather and review; A10 fixes what A9 marks blocking; A11 drafts the
-> comment. The whole path runs on the go, with no stop between phases.
+> A1-A9 gather and review; A10 fixes what A9 marks blocking; A11 leaves the
+> review on the MR as pending drafts. The whole path runs on the go, with no stop between phases.
 
 ### A1. Gather MR data (parallel)
 
@@ -482,7 +484,12 @@ author, not a blocker.
   `deprecated_in` at or below the target branch's core version is ❌, citing
   the change record it names (`get_change_record` for the replacement). The
   lists below are examples; the index is the source of truth.
-- Schema changes have `hook_update_N` or install file updates
+- Schema changes have `hook_update_N` or install file updates, unless the
+  module has no stable release yet: then new keys ship in `config/install`
+  only, and asking for an update hook is not a finding
+- The diff checked against `drupal-coding-standards`' **Drupal gotchas**
+  table: read only the sections for the areas it touches (caching and
+  access, State, config import, optional services, update hooks)
 - New entity types have annotation + interface + access handler
 - Routes in `.routing.yml` match controller/form signatures
 - Permissions in `.permissions.yml`
@@ -739,10 +746,16 @@ If it still fails, or fails on something the fixes didn't cause, leave the MR
 a Draft and say so in the final report: an MR with failing checks is not left
 for others to sort out. Then go straight to A11.
 
-### A11. Draft the issue comment (always)
+### A11. Leave the review on the MR as pending drafts (always)
+
+The review goes onto the MR with `drupal-gitlab`'s `mr_drafts.py` ("Review an
+MR: pending drafts" there): nothing is published until the human reads the
+drafts on GitLab, edits them and clicks **Submit review**. Core and security
+issues are the exceptions: their sections above keep it in a local file.
 
 Use the `drupalorg-writing` skill formatting rules — including its
-plain-language pass and its recommendation rule. Structure:
+plain-language pass and its recommendation rule. The **summary** draft goes
+first, with this structure:
 - What was reviewed
 - Issues found and fixed — what changed and why, plus any non-obvious
   reasoning or tradeoff worth flagging (not just a checklist of fixes)
@@ -760,9 +773,16 @@ plain-language pass and its recommendation rule. Structure:
   what was checked and any doubt in plain words, never a confidence label
 - AI disclosure, last — `drupalorg-writing`'s format (collapsible on GitLab), no tool or model names
 
-Write the draft to `issues/<nid>/drafts/<YYYY-MM-DD>-comment.md` and run
-`python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/check_text.py <draft>`;
-fix what it reports. Never post it. Then end with the **Final report** (below). In it, remind the human that
+Then one **inline** draft per remaining finding that has a `file:line`
+(blocking ones under "To fix", nitpicks marked optional), opening with the
+action wanted, and a **reply** draft on each open thread A1 found that the fix
+loop answered. Don't repeat an inline finding in the summary: point to it
+("notes on the lines below"). Check with `list` that every draft landed.
+
+If the script can't reach GitLab (logged out, network down), write the same
+text to `issues/<nid>/drafts/<YYYY-MM-DD>-review.md`, run
+`python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/check_text.py <draft>`,
+and say so in the final report. Never publish. Then end with the **Final report** (below). In it, remind the human that
 posting the comment or MR is a commitment to follow up when a maintainer or
 reviewer responds — per Drupal.org's AI contribution policy, a drive-by
 AI-generated post with no follow-up is treated as a bannable pattern.
@@ -899,7 +919,9 @@ The sub-agent fetches origin, creates the worktree branch, and sets up the fork 
 
 Before writing any code, read `drupal-coding-standards`'s `references/php-changes.md`
 and run through its checklist to ensure all new code is compatible with Drupal 11 PHP
-standards (attributes, PHPUnit style, deprecations, PHP 8.4 compat).
+standards (attributes, PHPUnit style, deprecations, PHP 8.4 compat). For
+the areas the plan touches, read the matching sections of its
+`references/drupal-gotchas.md` too (the table in that skill says which).
 
 Follow the plan file-by-file. Add tests to an existing class or data provider
 first, a new class only when none fits. Every hunk serves a part of the issue;
@@ -953,8 +975,9 @@ If the push didn't open an MR, open one with `drupal-gitlab`'s `create_mr.py`,
 which always opens a Draft: body from the project's MR template, short and
 factual, ending with the AI disclosure. The human edits it into their own
 words before marking it ready. Wait for its pipeline with `watch_pipeline.py` as in A10 step 8,
-`--since` the time taken before the push, at most 9 minutes. Then draft
-the issue comment as in A11 and end with the **Final report**.
+`--since` the time taken before the push, at most 9 minutes. Leave no
+comment: the MR description is the post, and the human edits it before
+marking the MR ready. End with the **Final report**.
 
 ---
 
@@ -965,7 +988,7 @@ Both paths end here, as a plain final message (not a pause):
 ```
 ## Done — issue <nid>
 - MR: <URL> (<updated | opened>, Draft), pipeline <status>
-  | not pushed: someone else's MR, fixes offered in the draft comment
+  | not pushed: someone else's MR, fixes offered in the review's summary draft
   | core: changes staged, not committed (<files>); you write the message, then commit, push, open the MR
 - After your push: run the test-only job in the MR's pipeline; it should fail without the fix ← core, when a test was added or changed
 - Before you mark it ready: read the diff and the MR description, reword the description in your own words, and wait for a green pipeline. ← whenever an MR was opened or updated
@@ -973,7 +996,8 @@ Both paths end here, as a plain final message (not a pause):
 - Review: issues/<nid>/review-<date>.md   ← Path A
 - Plan:   issues/<nid>/plan.md            ← Path B
 - Fixed: <item numbers / one line each> | Not fixed: <nitpicks, deferred items>
-- Drafts (not posted): issues/<nid>/drafts/<files>
+- Review: <N> pending drafts on MR !<iid> <URL>: read them there, edit, then Submit review   ← Path A
+- Drafts (not posted): issues/<nid>/drafts/<files>   ← only text with no draft API
 - Reroll: <rebased (why: conflict | stale-branch CI | maintainer asked), conflicts resolved: … | not needed (N behind, merges cleanly)>
 - Done when: <the check> → <passed: actual output or test name | failed: what happened | not run: why>
 - Not checked: <every check that didn't run | nothing>

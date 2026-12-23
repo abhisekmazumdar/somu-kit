@@ -127,6 +127,84 @@ test('create_mr.py refuses Drupal core, typography, and a missing disclosure', {
   }
 });
 
+// mr_drafts.py: a review goes to GitLab as pending drafts, never published.
+const mrDrafts = src('skills/drupal-gitlab/mr_drafts.py');
+const fakeDraftsGlab = `#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+method, endpoint = args[4], args[5]
+body = sys.stdin.read() if "--input" in args else None
+with open(os.environ["FAKE_GLAB_LOG"], "a") as log:
+    log.write(json.dumps({"method": method, "endpoint": endpoint, "body": json.loads(body) if body else None}) + "\\n")
+if method == "POST":
+    print(json.dumps({"id": 77}))
+elif endpoint.endswith("/draft_notes"):
+    print(os.environ.get("FAKE_DRAFTS", "[]"))
+elif endpoint.endswith("/versions"):
+    print(json.dumps([{"base_commit_sha": "b", "start_commit_sha": "s", "head_commit_sha": "h"}]))
+elif "/diffs" in endpoint:
+    print(json.dumps([{"old_path": "src/A.php", "new_path": "src/A.php", "deleted_file": False,
+        "diff": "@@ -7,3 +7,4 @@ ns\\n use A;\\n+use B;\\n use C;\\n-old();\\n+new();\\n"}]))
+`;
+const withSummary = JSON.stringify([{ id: 1, note: `Summary.${disclosure}` }]);
+
+function runMrDrafts(t, args, { drafts = '[]', input } = {}) {
+  const dir = tmp(t, 'mr-drafts-');
+  fs.writeFileSync(path.join(dir, 'glab'), fakeDraftsGlab, { mode: 0o755 });
+  const log = path.join(dir, 'calls.jsonl');
+  const result = spawnSync('python3', [mrDrafts, ...args], {
+    encoding: 'utf8', input,
+    env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, FAKE_GLAB_LOG: log, FAKE_DRAFTS: drafts },
+  });
+  const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : [];
+  return { result, calls, posts: calls.filter((call) => call.method === 'POST') };
+}
+
+test('mr_drafts.py posts the summary as a pending draft', { skip }, (t) => {
+  const { result, posts } = runMrDrafts(t, ['--project', 'project/ai', 'note', '12', '-'], { input: `1. Rename x.${disclosure}` });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(posts.length, 1);
+  assert.match(posts[0].endpoint, /merge_requests\/12\/draft_notes$/);
+  assert.match(result.stdout, /Pending until you submit/);
+});
+
+test('mr_drafts.py anchors inline drafts in the diff, with old_line on unchanged lines', { skip }, (t) => {
+  const added = runMrDrafts(t, ['--project', 'project/ai', 'inline', '12', 'src/A.php', '8', 'Why B?'], { drafts: withSummary });
+  assert.equal(added.result.status, 0, added.result.stderr);
+  assert.deepEqual(added.posts[0].body.position, { position_type: 'text', base_sha: 'b', start_sha: 's', head_sha: 'h', old_path: 'src/A.php', new_path: 'src/A.php', new_line: 8 });
+  const context = runMrDrafts(t, ['--project', 'project/ai', 'inline', '12', 'src/A.php', '9', 'Keep C.'], { drafts: withSummary });
+  assert.equal(context.result.status, 0, context.result.stderr);
+  assert.equal(context.posts[0].body.position.old_line, 8);
+  assert.equal(context.posts[0].body.position.new_line, 9);
+  const reply = runMrDrafts(t, ['--project', 'project/ai', 'reply', '12', 'abc123', 'Done.'], { drafts: withSummary });
+  assert.equal(reply.posts[0].body.in_reply_to_discussion_id, 'abc123');
+});
+
+test('mr_drafts.py refuses core, other namespaces, mentions, typography, a missing disclosure and unanchorable lines', { skip }, (t) => {
+  for (const [args, options, reason] of [
+    [['--project', 'project/drupal', 'note', '1', 'x'], {}, /core/],
+    [['--project', 'security/123-x', 'note', '1', 'x'], {}, /project\/<name>/],
+    [['--project', 'issue/ai-1', 'note', '1', 'x'], {}, /project\/<name>/],
+    [['--project', 'project/ai', 'note', '1', `Thanks @alice.${disclosure}`], {}, /@alice/],
+    [['--project', 'project/ai', 'note', '1', `It’s done.${disclosure}`], {}, /curly/],
+    [['--project', 'project/ai', 'note', '1', 'No disclosure.'], {}, /AI disclosure/],
+    [['--project', 'project/ai', 'inline', '1', 'src/A.php', '8', 'x'], {}, /summary `note`/],
+    [['--project', 'project/ai', 'inline', '1', 'src/A.php', '40', 'x'], { drafts: withSummary }, /outside every hunk[\s\S]*7, 8, 9/],
+    [['--project', 'project/ai', 'inline', '1', 'src/B.php', '8', 'x'], { drafts: withSummary }, /not in MR/],
+  ]) {
+    const { result, posts } = runMrDrafts(t, args, options);
+    assert.equal(result.status, 1, JSON.stringify(args));
+    assert.match(result.stderr, reason, JSON.stringify(args));
+    assert.equal(posts.length, 0, 'nothing was posted');
+  }
+  assert.doesNotMatch(fs.readFileSync(mrDrafts, 'utf8'), /draft_notes\/bulk_publish|\/publish/, 'it never publishes');
+});
+
+test('mr_drafts.py lets backticked code like `@group` through', { skip }, (t) => {
+  const { result } = runMrDrafts(t, ['--project', 'project/ai', 'note', '1', `Add \`@group ai\`, see a@b.org.${disclosure}`]);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 // The rules the flow reads, where it reads them.
 const rules = [
   ['agents/drupal-issue-agent.md', /Another contributor's MR is theirs/, 'no AI code in another contributor\'s MR without consent'],
@@ -160,6 +238,8 @@ const rules = [
   ['skills/drupalorg-writing/SKILL.md', /Never claim a check that didn't run/, 'no claimed testing'],
   ['skills/drupal-gitlab/references/commit-messages.md', /contribution record/, 'credit comes from the contribution record'],
   ['skills/drupal-gitlab/SKILL.md', /Draft until the human says otherwise/, 'MR conventions say Draft'],
+  ['agents/drupal-issue-agent.md', /### A11\. Leave the review on the MR as pending drafts[\s\S]*mr_drafts\.py[\s\S]*Never publish/, 'the review goes on the MR as pending drafts, never published'],
+  ['skills/drupalorg-writing/SKILL.md', /A review of an MR on git\.drupalcode\.org[\s\S]*pending drafts/, 'writing knows where an MR review goes'],
 ];
 for (const [file, pattern, why] of rules) test(`${file}: ${why}`, () => assert.match(read(file), pattern));
 

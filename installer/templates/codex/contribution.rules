@@ -23,6 +23,12 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["python3", ".agents/skills/drupal-gitlab/mr_drafts.py"],
+    decision = "allow",
+    justification = "Writes pending MR review drafts only the human sees until they submit the review; it can't publish.",
+)
+
+prefix_rule(
     pattern = ["python3", ".agents/skills/drupal-gitlab/watch_pipeline.py"],
     decision = "allow",
     justification = "Only reads an MR's pipelines and jobs.",

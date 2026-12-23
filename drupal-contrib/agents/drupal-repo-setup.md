@@ -219,6 +219,13 @@ git -C <module_dir> ls-remote <project>-<nid> 2>&1
 ```
 If this errors with a permission/auth message, record it as a setup issue:
 `"Fork remote <project>-<nid> is not reachable — push access is likely missing. <error>"`
+`ls-remote` also succeeds on a public fork you can't push to, so check
+membership too (read-only):
+```bash
+GITLAB_HOST=git.drupalcode.org glab api user        # your username
+GITLAB_HOST=git.drupalcode.org glab api "projects/issue%2F<project>-<nid>/members/all?query=<username>"
+```
+`[]`, or an `access_level` below 30: record `"Not a member of issue/<project>-<nid>: no push access yet. Request it with /do:access on the issue (or drupalorg issue:get-access)."`
 Do not attempt to push to verify further — that's destructive and out of
 scope for this agent.
 
