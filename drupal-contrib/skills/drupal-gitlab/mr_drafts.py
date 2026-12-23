@@ -50,7 +50,7 @@ DISCLOSURE = "AI disclosure"
 PROJECT = re.compile(r"^project/[a-z0-9_]+$")
 HUNK = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 CODE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
-MENTION = re.compile(r"(?<![\w@./`-])@[A-Za-z0-9][\w.-]*")
+MENTION = re.compile(r"(?<![\w@./`-])@[A-Za-z0-9](?:[\w.-]*[\w-])?")  # a username never ends in "."
 
 
 def die(msg):

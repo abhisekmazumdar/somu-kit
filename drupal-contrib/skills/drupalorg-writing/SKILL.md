@@ -7,9 +7,9 @@ description: >
 # Writing for drupal.org
 
 Everything posted on drupal.org or its GitLab goes through this skill. It
-writes a draft first. It posts only when the human asks for that post after
-seeing its final text (see "Posting when the human asks" below), and a
-delegated agent never posts.
+writes the draft, checks it, posts it, and gives the human the link to
+review it on GitLab (see "Posting" below). A delegated agent only drafts; the
+main session posts what it drafted.
 
 ## What are you writing?
 
@@ -182,36 +182,55 @@ issues/<nid>/drafts/YYYY-MM-DD-HHmmss-<label>.md
 
 - Create the directory if it does not exist: `mkdir -p issues/<nid>/drafts`
 - `<label>`: a 2-4 word slug for the purpose, e.g. `review-feedback`, `issue-summary`, `mr-description`, `rtbc`
+- **A reply to a comment** (the human was tagged in it, or asked to answer
+  it): label it `reply-note-<id>`, from the comment's `#note_<id>` link, so
+  the post later lands in that comment's thread. Find the id as in
+  `drupal-gitlab`'s "Reading comments" when the human didn't give the link.
 - File always uses `.md` extension
 - GitLab (migrated) queues: file content is GitLab Flavored Markdown, pasted as-is.
 - Drupal.org (non-migrated) queues: file content is the HTML source, pasted as-is.
 
-Then tell the user only:
+Then post it (below). For text that stays a file (core, security, classic
+drupal.org), tell the user only:
 ```
 Draft saved to issues/<nid>/drafts/<filename>.md
 ```
 
-## Posting when the human asks
+## Posting
 
-A draft is the default. Post only when the human asks for this post ("post
-it", "post the comment") after the final text was shown or saved, in the main
-session. A request to draft, shorten or reword is not a request to post: show
-the new text and wait. A delegated agent (`drupal-issue-agent`) never posts.
+Once the draft is saved and passes the checks above, post it straight away:
+no permission prompt and no waiting for "post it". The human reviews it on
+GitLab through the link and edits it there, or asks for a change (`edit`). A
+delegated agent (`drupal-issue-agent`) only drafts; the main session posts its
+drafts the same way when its report comes back.
 
-- **Issue comment on a GitLab work item** (no draft state on GitLab): post the
-  saved file as is, then check the posted body matches it:
-  ```bash
-  GITLAB_HOST=git.drupalcode.org glab api --method POST "projects/project%2F<project>/issues/<iid>/notes" -F "body=@issues/<nid>/drafts/<file>.md"
-  ```
-  Editing a posted comment is a post too: same rule, `--method PUT` on
-  `.../notes/<note-id>`.
+- **A comment on a GitLab work item or MR** (no draft state on GitLab): post
+  the saved file as is with `drupal-gitlab`'s `post_note.py`. It checks the
+  posted text matches the file and prints the comment's link.
+  - **A reply** (a `reply-note-<id>` draft, or any answer to a comment, such
+    as one the human was tagged in) goes in that comment's thread, never as a
+    new comment:
+    ```bash
+    python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/post_note.py reply "<work item or MR URL>#note_<id>" issues/<nid>/drafts/<file>.md
+    ```
+  - **A new comment** (nothing to answer): `post_note.py new "<work item or MR URL>" <file>`.
+  - **Editing a posted comment**: `post_note.py edit "<comment link>" <file>`
+    after updating the draft file.
+  Never `glab issue comment`/`note` or a raw `glab api` POST for these: they
+  start a new top-level comment, which is how replies ended up outside their
+  thread.
 - **MR review:** stays pending drafts (`drupal-gitlab`'s `mr_drafts.py`); the
-  human clicks Submit review. A live MR note only when they ask for a live
-  comment instead of a draft.
+  human clicks Submit review. A live MR comment (`post_note.py new` on the MR
+  URL) only when they ask for one instead of a review.
 - **Classic drupal.org issue:** no write API. The human pastes the HTML; copy
-  it with `pbcopy < <file>` when asked.
-- **Never** in Drupal core (core's `AGENTS.md`) or for a security issue.
+  it with `pbcopy < <file>` when asked, and give the issue's link
+  (`https://www.drupal.org/project/<project>/issues/<nid>`) to paste it at.
+- **Never** in Drupal core (core's `AGENTS.md`) or for a security issue: those
+  stay files (`post_note.py` refuses both).
 
-These calls match `settings.json`'s ask rules, so the human gets a permission
-prompt for each. Say in 1 line which comment you
-are posting and where, then make the call.
+Say in 1 line which comment you are posting and where (for a reply, the
+comment it answers), then make the call.
+
+**Always give the link.** After anything goes out, end with its link: the
+`#note_<id>` link `post_note.py` prints, the MR URL for pending drafts or a
+new MR. A post with no link in the reply to the human isn't finished.

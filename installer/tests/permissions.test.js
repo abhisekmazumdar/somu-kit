@@ -69,6 +69,9 @@ const contributes = [
   'python3 .claude/skills/drupal-gitlab/create_mr.py --fork issue/ai-1 --target project/ai',
   // Pending drafts only: the human reads them on GitLab and clicks Submit review.
   'python3 .claude/skills/drupal-gitlab/mr_drafts.py --project project/ai inline 12 src/A.php 8 -',
+  // Comments, replies and edits post straight away; the human reviews them at the printed link.
+  'python3 .claude/skills/drupal-gitlab/post_note.py reply "https://git.drupalcode.org/project/ai/-/work_items/3#note_9" issues/3/drafts/a.md',
+  'python3 .claude/skills/drupal-gitlab/post_note.py new "https://git.drupalcode.org/project/ai/-/work_items/3" -',
   'python3 .claude/skills/drupal-gitlab/check_text.py --commits origin/1.x..HEAD --repo module',
   'python3 .claude/skills/drupal-gitlab/preflight.py --repo module --base origin/1.x',
 ];

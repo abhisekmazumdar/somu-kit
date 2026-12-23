@@ -15,11 +15,14 @@ glab issue list -R project/<repo>
 # View an issue
 glab issue view <id> -R project/<repo>
 
-# Post a comment (-m is required; --body is not valid)
-glab issue comment <id> -m "Message" -R project/<repo>
-# note is an alias for comment — both accept the same flags
-glab issue note <id> -m "Message" -R project/<repo>
+# A bare /do: command (-m is required; --body is not valid)
+glab issue comment <id> -m "/do:label ~state::rtbc" -R project/<repo>
 ```
+
+**Comments and replies go through `post_note.py`** (SKILL.md, "Post a comment"):
+`glab issue comment`/`note` always start a new top-level comment, so a reply to
+someone's comment lands outside their thread. `post_note.py reply <comment-link>`
+posts in the thread and prints the new comment's link.
 
 **Do not add `create` as a subcommand to `glab issue note` or `glab issue comment`** — the correct form is `glab issue comment <id>`, not `glab issue comment create <id>`.
 
@@ -116,6 +119,7 @@ Post these as comments on the work item — they are processed by the Drupal.org
 ## Gotchas
 
 - **Not all projects have GitLab work items** — some still use the legacy Drupal.org issue queue; check before assuming `glab issue list` is exhaustive
-- **`-m` is required for comments**, not `--body`
+- **`glab issue comment` never replies in a thread**: use `post_note.py reply` for an answer to a comment
+- **`-m` is required for `glab issue comment`**, not `--body`
 - **`note` is an alias for `comment`** — both work; do not add `create` as a subcommand
 - **Labels are project-configurable** — run `glab label list` to confirm the exact names before applying

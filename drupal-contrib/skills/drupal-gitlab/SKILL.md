@@ -148,8 +148,10 @@ Issue state is tracked via **scoped labels**. Work items also show a Status widg
 ```bash
 glab issue list   -R project/<repo>
 glab issue view <id> -R project/<repo>
-glab issue comment <id> -m "Message" -R project/<repo>
 ```
+
+Comments go through `post_note.py` (below), never `glab issue comment`/`note`:
+those always start a new top-level comment, so a reply lands outside its thread.
 
 ---
 
@@ -171,6 +173,44 @@ Use `glab mr view`, not `glab mr note list`: the `mr note` family also posts,
 so it sits in the ask tier and would prompt. Classic drupal.org queue:
 `drupalorg issue:show <nid> --with-comments --format=llm`. To write a reply,
 use `drupalorg-writing`.
+
+Every comment has its own link, `<work item or MR URL>#note_<id>`: the one in
+a mention notification, or "Copy link" in the comment's menu. To find the id
+of a comment the human points at by author or text:
+
+```bash
+GITLAB_HOST=git.drupalcode.org glab api "projects/project%2F<project>/issues/<iid>/notes?sort=desc&per_page=50"
+```
+
+(`merge_requests/<iid>/notes` for an MR.) Each note's `id` is the `#note_<id>`.
+
+## Post a comment
+
+`drupalorg-writing` writes the comment and posts it right away with
+`post_note.py` ("Posting"). It's allow-listed, so it runs without a prompt;
+the human reviews the comment at the link it prints.
+
+```bash
+# Answer a comment in its own thread: pass that comment's link
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/post_note.py reply "https://git.drupalcode.org/project/<project>/-/work_items/<iid>#note_<id>" issues/<nid>/drafts/<file>.md
+# A new top-level comment on a work item or an MR
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/post_note.py new "https://git.drupalcode.org/project/<project>/-/work_items/<iid>" issues/<nid>/drafts/<file>.md
+# Change a comment that's already posted
+python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/post_note.py edit "https://git.drupalcode.org/project/<project>/-/work_items/<iid>#note_<id>" issues/<nid>/drafts/<file>.md
+```
+
+- **A reply is always `reply`.** When the human was tagged in a comment, or
+  asks to answer one, the answer goes in that comment's thread, never as a
+  new comment. `reply` finds the thread from the comment's link and refuses
+  a link without `#note_<id>`; `new` refuses one with it.
+- It reads the comment back, checks the text matches the draft, and prints
+  its link. Give the human that link.
+- It refuses core, anything outside `project/`, a body without the AI
+  disclosure, typography drupal.org mangles, and `@`-mentions. Pass
+  `--mention <username>` only for someone the human named.
+- An MR review still goes as pending drafts (`mr_drafts.py`, below); use
+  `post_note.py` on an MR only when the human asks for a live comment.
+- Never for core or a security issue: it refuses both.
 
 ## Merge Requests (Cross-Project)
 
@@ -201,6 +241,7 @@ runs without a permission prompt, while `glab api` — which can also post
 comments — still asks. Keep the path unquoted so the allow rule matches.
 
 MR conventions:
+- **Share the link.** Whatever goes out (an MR opened or updated, a push, pending drafts, a posted comment), give the human its link: the MR URL `create_mr.py` prints, the commit at `https://git.drupalcode.org/issue/<project>-<nid>/-/commit/<sha>`, the MR for pending drafts, the `#note_<id>` link `post_note.py` prints.
 - **Draft until the human says otherwise.** `create_mr.py` prefixes the title with `Draft: `. Draft maps to Needs work, ready to Needs review: the human marks it ready after reading the code, rewording the description, and seeing a green pipeline. Never mark it ready from here.
 - **Only your own MR, or with consent.** Don't push AI-written code into another contributor's MR unless they agreed (Drupal.org AI policy). Offer the fixes in the review's summary draft instead (below).
 - **Don't pull people in.** No `@`-mentions, assignees, or reviewers unless the human named them.
@@ -254,9 +295,9 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/drupal-gitlab/mr_drafts.py --project projec
   instead), anything outside `project/` (so never a `security/` repo), text
   drupal.org mangles, and `@`-mentions outside backticks.
 - Comments on the issue itself (a work item note, a classic drupal.org
-  comment) have no draft API: they start as files in `issues/<nid>/drafts/`,
-  and a work item note is posted only when the human asks
-  (`drupalorg-writing`'s "Posting when the human asks").
+  comment) have no draft API: a work item comment is posted with
+  `post_note.py` and its link shared (`drupalorg-writing`'s "Posting"); a
+  classic drupal.org comment stays a file the human pastes.
 
 ---
 
@@ -329,7 +370,7 @@ These work in issue/MR descriptions, comments, and CLI `--assignee`/`--reviewer`
 Beyond the hostname, cross-project MR, existing-MR check, fork provisioning, and
 `glab ci run` caveats already noted above:
 
-- **`glab issue comment` requires `-m`, not `--body`** — `note` is an alias for `comment`; do not add `create` as a subcommand
+- **`glab issue comment` posts a new top-level comment, never a reply.** Use it only for a bare `/do:` command; prose and replies go through `post_note.py`. It requires `-m`, not `--body`, and takes no `create` subcommand
 - **`By:` lines require Drupal.org usernames**, not GitLab usernames or email addresses
 - **Not all projects have GitLab work items** — some still use the legacy Drupal.org issue queue; continue without a work item if none is found
 - **The auto-posted comment contains a contribution attribution link** — remind the user to fill it in at `new.drupal.org/contribution-record?source_link=...`

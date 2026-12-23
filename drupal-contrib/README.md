@@ -137,7 +137,7 @@ Before a release, also run a real issue in each client. Check recon, approval re
 
 Built to follow [Drupal.org's AI policy](https://www.drupal.org/docs/develop/issues/issue-procedures-and-etiquette/policy-on-the-use-of-ai-when-contributing-to-drupal), not to work around it:
 
-- Nothing is posted in your name unless you ask. Code goes to the issue fork as a draft MR, and only you mark it ready. A review of an MR goes onto it as pending drafts only you see: read and edit them on GitLab, then click Submit review. Other comments are drafts in `issues/<nid>/drafts/`; say "post it" after reading one and it is posted, with a permission prompt first. Status changes and approvals stay with you.
+- Code goes to the issue fork as a draft MR, and only you mark it ready. A review of an MR goes onto it as pending drafts only you see: read and edit them on GitLab, then click Submit review. Comments and replies on a work item are posted as soon as they're written, with no prompt, and you review each one at its link and edit it there. A reply to a comment (one you were tagged in) goes in that comment's thread, never as a new comment, and every post, push and MR comes back with its link. Status changes and approvals stay with you.
 - No AI code goes into another contributor's MR without their consent. The go checklist shows each MR's author.
 - No reroll unless the branch conflicts, CI fails on a stale branch, or a maintainer asks. Unnecessary rerolls count as credit farming.
 - Drupal core follows core's `AGENTS.md`: no AI-written commit messages, MR text or comment prose.

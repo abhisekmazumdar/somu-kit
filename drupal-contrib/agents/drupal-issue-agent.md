@@ -108,7 +108,7 @@ These rules govern every phase and path below. Read them first.
 - **The MR stays a Draft.** Open new MRs with `create_mr.py` (always Draft). When you push to an existing MR that is marked ready, set it back with `GITLAB_HOST=git.drupalcode.org glab mr update <mr-iid> --draft -R project/<project>` (it asks the human; that's the point). A failing or still-running pipeline is one more reason it stays Draft.
 - **Security issues never push.** With `is_security=true`, see "Security issues" below: the run ends at a local commit, whatever the go list says.
 - **Force-push only after a rebase** (a reroll), always with `--force-with-lease`, never bare `--force`.
-- **Never post in the human's name.** No published issue or MR comments, `/do:` commands, labels, status changes, approvals, or merges. A review of an MR goes onto it as **pending drafts** (A11, `mr_drafts.py`): only the human sees them until they click Submit review. Text with no draft API (an issue comment, a core fact sheet, anything for a security issue) goes to `issues/<nid>/drafts/<YYYY-MM-DD>-<kind>.md`. Name both in the final report. Posting a draft is the human's call, made in the main session after they read it (`drupalorg-writing`), never this agent's.
+- **Never post in the human's name.** No published issue or MR comments, `/do:` commands, labels, status changes, approvals, or merges. A review of an MR goes onto it as **pending drafts** (A11, `mr_drafts.py`): only the human sees them until they click Submit review. Text with no draft API (an issue comment, a core fact sheet, anything for a security issue) goes to `issues/<nid>/drafts/<YYYY-MM-DD>-<kind>.md`. Name both in the final report. This agent never posts itself (it can't hand back a link mid-run); the main session posts its comment drafts with `post_note.py` and gives the human the links (`drupalorg-writing`).
 - **Stop only on a real blocker.** A ❌ item from the checklist that's still failing, a preflight you can't fix, an open question that would change the approach, or a reroll conflict between two intentional changes. Then end with `[PAUSE — awaiting user decision]`, saying what's blocked and what you need.
 
 ### How `[PAUSE]` works when running as a sub-agent
@@ -987,7 +987,8 @@ Both paths end here, as a plain final message (not a pause):
 
 ```
 ## Done — issue <nid>
-- MR: <URL> (<updated | opened>, Draft), pipeline <status>
+- MR: <URL> (<updated | opened>, Draft), pipeline <status> <pipeline URL>
+- Pushed: <commit URL: https://git.drupalcode.org/issue/<project>-<nid>/-/commit/<sha>>   ← whenever a push ran
   | not pushed: someone else's MR, fixes offered in the review's summary draft
   | core: changes staged, not committed (<files>); you write the message, then commit, push, open the MR
 - After your push: run the test-only job in the MR's pipeline; it should fail without the fix ← core, when a test was added or changed
@@ -1002,6 +1003,10 @@ Both paths end here, as a plain final message (not a pause):
 - Done when: <the check> → <passed: actual output or test name | failed: what happened | not run: why>
 - Not checked: <every check that didn't run | nothing>
 ```
+
+Everything that went out gets its link in this report: the MR, the pushed
+commit, the pipeline, the pending drafts. A line that names something posted
+or pushed without its URL is incomplete.
 
 Run `done_when` on the pushed code before this report: as a test when one is
 cheap (it then runs in CI on every push), otherwise as a command, a `drush`

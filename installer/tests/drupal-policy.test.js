@@ -205,6 +205,88 @@ test('mr_drafts.py lets backticked code like `@group` through', { skip }, (t) =>
   assert.equal(result.status, 0, result.stderr);
 });
 
+// post_note.py: a live comment, posted only when the human asks. A reply goes
+// in the thread of the comment it answers, never as a new top-level comment.
+const postNote = src('skills/drupal-gitlab/post_note.py');
+const fakeNotesGlab = `#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+method, endpoint = args[4], args[5]
+body = sys.stdin.read() if "--input" in args else None
+store = os.environ["FAKE_GLAB_LOG"] + ".body"
+with open(os.environ["FAKE_GLAB_LOG"], "a") as log:
+    log.write(json.dumps({"method": method, "endpoint": endpoint, "body": json.loads(body) if body else None}) + "\\n")
+if method in ("POST", "PUT"):
+    sent = json.loads(body)["body"]
+    open(store, "w").write(os.environ.get("FAKE_POSTED", sent))
+    print(json.dumps({"id": 55 if method == "PUT" else 99, "body": sent}))
+elif "/discussions" in endpoint:
+    print(json.dumps([{"id": "aaa", "notes": [{"id": 54}]}, {"id": "bbb", "notes": [{"id": 55}, {"id": 56}]}]))
+elif "/notes/" in endpoint:
+    print(json.dumps({"body": open(store).read()}))
+`;
+const item = 'https://git.drupalcode.org/project/ai/-/work_items/3';
+
+function runPostNote(t, args, { input, posted } = {}) {
+  const dir = tmp(t, 'post-note-');
+  fs.writeFileSync(path.join(dir, 'glab'), fakeNotesGlab, { mode: 0o755 });
+  const log = path.join(dir, 'calls.jsonl');
+  const env = { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, FAKE_GLAB_LOG: log };
+  if (posted !== undefined) env.FAKE_POSTED = posted;
+  const result = spawnSync('python3', [postNote, ...args], { encoding: 'utf8', input, env });
+  const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : [];
+  return { result, calls, writes: calls.filter((call) => call.method !== 'GET') };
+}
+
+test('post_note.py reply posts in the thread of the linked comment and prints its link', { skip }, (t) => {
+  const { result, writes } = runPostNote(t, ['reply', `${item}#note_56`, '-'], { input: `Fixed in the latest push.${disclosure}` });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].method, 'POST');
+  assert.match(writes[0].endpoint, /issues\/3\/discussions\/bbb\/notes$/, 'the thread holding note 56, not a new comment');
+  assert.match(result.stdout, /Replied in the thread: https:\/\/git\.drupalcode\.org\/project\/ai\/-\/work_items\/3#note_99/);
+});
+
+test('post_note.py new and edit post where they say, on work items and MRs', { skip }, (t) => {
+  const fresh = runPostNote(t, ['new', 'https://git.drupalcode.org/project/ai/-/merge_requests/12', `Ready.${disclosure}`]);
+  assert.equal(fresh.result.status, 0, fresh.result.stderr);
+  assert.match(fresh.writes[0].endpoint, /merge_requests\/12\/notes$/);
+  assert.match(fresh.result.stdout, /Posted: .*merge_requests\/12#note_99/);
+  const edit = runPostNote(t, ['edit', `${item}#note_55`, `Reworded.${disclosure}`]);
+  assert.equal(edit.result.status, 0, edit.result.stderr);
+  assert.equal(edit.writes[0].method, 'PUT');
+  assert.match(edit.writes[0].endpoint, /issues\/3\/notes\/55$/);
+});
+
+test('post_note.py lets through only the mentions the human named', { skip }, (t) => {
+  const named = runPostNote(t, ['reply', `${item}#note_54`, `Thanks @alice.${disclosure}`, '--mention', 'alice']);
+  assert.equal(named.result.status, 0, named.result.stderr);
+  const other = runPostNote(t, ['reply', `${item}#note_54`, `Thanks @alice and @bob.${disclosure}`, '--mention', 'alice']);
+  assert.equal(other.result.status, 1);
+  assert.match(other.result.stderr, /@bob/);
+  assert.doesNotMatch(other.result.stderr, /@alice/);
+});
+
+test('post_note.py refuses core, security, a reply without a comment link, missing disclosure and a mismatch', { skip }, (t) => {
+  for (const [args, reason] of [
+    [['reply', 'https://git.drupalcode.org/project/drupal/-/work_items/3#note_1', `x${disclosure}`], /core/],
+    [['new', 'https://git.drupalcode.org/security/123-ai/-/work_items/3', `x${disclosure}`], /project\/<name>/],
+    [['reply', item, `x${disclosure}`], /#note_<id>/],
+    [['new', `${item}#note_54`, `x${disclosure}`], /use `reply`/],
+    [['reply', `${item}#note_77`, `x${disclosure}`], /No comment #note_77/],
+    [['new', item, 'No disclosure.'], /AI disclosure/],
+    [['new', item, `It’s done.${disclosure}`], /curly/],
+  ]) {
+    const { result, writes } = runPostNote(t, args);
+    assert.equal(result.status, 1, JSON.stringify(args));
+    assert.match(result.stderr, reason, JSON.stringify(args));
+    assert.equal(writes.length, 0, 'nothing was posted');
+  }
+  const changed = runPostNote(t, ['new', item, `x${disclosure}`], { posted: 'mangled' });
+  assert.equal(changed.result.status, 1);
+  assert.match(changed.result.stderr, /differs from the draft: .*#note_99/);
+});
+
 // The rules the flow reads, where it reads them.
 const rules = [
   ['agents/drupal-issue-agent.md', /Another contributor's MR is theirs/, 'no AI code in another contributor\'s MR without consent'],
