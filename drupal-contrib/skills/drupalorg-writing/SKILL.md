@@ -212,6 +212,6 @@ the new text and wait. A delegated agent (`drupal-issue-agent`) never posts.
   it with `pbcopy < <file>` when asked.
 - **Never** in Drupal core (core's `AGENTS.md`) or for a security issue.
 
-The `ask-before-publish.py` hook asks before every one of these calls, so the
-human confirms each post even in auto mode. Say in 1 line which comment you
+These calls match `settings.json`'s ask rules, so the human gets a permission
+prompt for each. Say in 1 line which comment you
 are posting and where, then make the call.
